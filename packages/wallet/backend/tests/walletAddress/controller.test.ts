@@ -25,6 +25,7 @@ import { Account } from '@/account/model'
 import { faker } from '@faker-js/faker'
 import { WalletAddressController } from '@/walletAddress/controller'
 import { WalletAddress } from '@/walletAddress/model'
+import { AccountService } from '@/account/service'
 
 describe('Wallet Address', () => {
   let bindings: AwilixContainer<Cradle>
@@ -278,6 +279,100 @@ describe('Wallet Address', () => {
       })
 
       expect(res.statusCode).toBe(400)
+    })
+  })
+
+  describe('Get Internal Wallet Address Funds', () => {
+    const getWalletBalance = jest.fn()
+    const fundsRequest = (value: string, assetScale = 2, assetCode = 'EUR') => {
+      req.query = {
+        url: '$ilp.example/alice',
+        value,
+        assetCode,
+        assetScale: String(assetScale)
+      }
+    }
+    const respond = async () => {
+      await walletAddressController.getInternalFunds(req, res, (err) => {
+        next(err)
+        errorHandler(err, req, res, next)
+      })
+    }
+
+    beforeEach(() => {
+      const account = {
+        userId,
+        gateHubWalletId: 'mocked',
+        assetCode: 'EUR',
+        assetScale: 2
+      }
+      Reflect.set(walletAddressController, 'walletAddressService', {
+        getByUrl: jest.fn().mockResolvedValue({ account })
+      })
+      Reflect.set(
+        walletAddressController,
+        'accountService',
+        new AccountService({ getWalletBalance } as never, {} as never)
+      )
+      getWalletBalance.mockReset().mockResolvedValue([
+        { vault: { asset_code: 'USD' }, available: '50.00' },
+        { vault: { asset_code: 'EUR' }, available: '10.00' }
+      ])
+    })
+
+    it.each([
+      ['below the balance', '999', 2, true],
+      ['equal to the balance', '1000', 2, true],
+      ['above the balance', '1001', 2, false],
+      ['equal to the balance at a finer scale', '10000', 3, true],
+      ['above the balance at a finer scale', '10001', 3, false]
+    ])(
+      'should answer for an amount %s',
+      async (_, value, assetScale, sufficient) => {
+        fundsRequest(value, assetScale)
+
+        await respond()
+
+        expect(res.statusCode).toBe(200)
+        expect(res._getJSONData().result).toEqual({ sufficient })
+      }
+    )
+
+    it('should return 400 for another currency than the account', async () => {
+      fundsRequest('100', 2, 'USD')
+
+      await respond()
+
+      expect(res.statusCode).toBe(400)
+      expect(getWalletBalance).not.toHaveBeenCalled()
+    })
+
+    it('should return 400 for an amount that is not a whole number', async () => {
+      fundsRequest('10.5')
+
+      await respond()
+
+      expect(res.statusCode).toBe(400)
+    })
+
+    it('should return 404 for an unknown wallet address', async () => {
+      Reflect.set(walletAddressController, 'walletAddressService', {
+        getByUrl: jest.fn().mockResolvedValueOnce(undefined)
+      })
+      fundsRequest('100')
+
+      await respond()
+
+      expect(res.statusCode).toBe(404)
+    })
+
+    it('should fail when the balance cannot be read', async () => {
+      getWalletBalance.mockReset().mockRejectedValueOnce(new Error('GateHub'))
+      fundsRequest('100')
+
+      await respond()
+
+      expect(res.statusCode).toBe(500)
     })
   })
 

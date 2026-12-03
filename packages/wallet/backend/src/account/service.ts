@@ -27,6 +27,11 @@ interface IAccountService {
   ) => Promise<Account[]>
   getAccountById: (userId: string, accountId: string) => Promise<Account>
   getAccountBalance: (account: Account) => Promise<number>
+  hasAvailableBalance: (
+    account: Account,
+    value: string,
+    assetScale: number
+  ) => Promise<boolean>
   fundAccount: (
     userId: string,
     accountId: string,
@@ -230,6 +235,15 @@ export class AccountService implements IAccountService {
       balances.find((balance) => balance.vault.asset_code === account.assetCode)
         ?.available ?? 0
     )
+  }
+
+  async hasAvailableBalance(
+    account: Account,
+    value: string,
+    assetScale: number
+  ): Promise<boolean> {
+    const balance = await this.getAccountBalance(account)
+    return balance >= Number(value) / 10 ** assetScale
   }
 
   public findAccountById = async (

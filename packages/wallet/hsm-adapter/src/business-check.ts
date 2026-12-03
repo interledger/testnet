@@ -1,8 +1,7 @@
 import {
   AuthorisationResult,
   type BusinessCheck,
-  type BusinessCheckInput,
-  type BusinessCheckResult
+  type BusinessCheckInput
 } from '@interledger/hsm-atalla-issuer'
 import type { Logger } from '@interledger/hsm-atalla-transport'
 
@@ -23,27 +22,60 @@ export interface WalletAddress {
 
 export type Fetch = typeof fetch
 
+interface Decline {
+  reason: string
+  result: AuthorisationResult.DECLINED | AuthorisationResult.INSUFFICIENT_FUNDS
+}
+
+interface Backend {
+  hasFunds(
+    walletAddress: WalletAddress,
+    amount: BusinessCheckInput['amount']
+  ): Promise<boolean>
+}
+
 type Check = (
   input: BusinessCheckInput,
-  walletAddress: WalletAddress
-) => string | undefined
+  walletAddress: WalletAddress,
+  backend: Backend
+) => Decline | undefined | Promise<Decline | undefined>
+
+const decline = (reason: string): Decline => ({
+  reason,
+  result: AuthorisationResult.DECLINED
+})
 
 const checks: Check[] = [
   (_, walletAddress) =>
-    walletAddress.active ? undefined : 'wallet address is not active',
+    walletAddress.active ? undefined : decline('wallet address is not active'),
   ({ amount }) =>
     amount.assetCode === CARD_CURRENCY
       ? undefined
-      : `currency ${amount.assetCode} is not supported`,
+      : decline(`currency ${amount.assetCode} is not supported`),
   ({ amount }, walletAddress) =>
     amount.assetCode === walletAddress.assetCode
       ? undefined
-      : `account holds ${walletAddress.assetCode}, not ${amount.assetCode}`
+      : decline(
+          `account holds ${walletAddress.assetCode}, not ${amount.assetCode}`
+        ),
+  async ({ amount }, walletAddress, backend) =>
+    (await backend.hasFunds(walletAddress, amount))
+      ? undefined
+      : {
+          reason: 'balance is too low',
+          result: AuthorisationResult.INSUFFICIENT_FUNDS
+        }
 ]
 
-const declined: BusinessCheckResult = {
-  passed: false,
-  result: AuthorisationResult.DECLINED
+async function firstDecline(
+  input: BusinessCheckInput,
+  walletAddress: WalletAddress,
+  backend: Backend
+): Promise<Decline | undefined> {
+  for (const check of checks) {
+    const result = await check(input, walletAddress, backend)
+    if (result) return result
+  }
 }
 
 export function createBusinessCheck(
@@ -51,22 +83,23 @@ export function createBusinessCheck(
   logger: Logger,
   fetchFn: Fetch = fetch
 ): BusinessCheck {
-  const getWalletAddress = async (
-    url: string,
+  const baseUrl = config.backendUrl.replace(/\/+$/, '')
+
+  const get = async <T>(
+    path: string,
+    query: Record<string, string>,
     signal?: AbortSignal
-  ): Promise<WalletAddress | undefined> => {
+  ): Promise<T | undefined> => {
     const timeout = AbortSignal.timeout(config.timeoutMs)
     const response = await fetchFn(
-      `${config.backendUrl.replace(/\/+$/, '')}/internal/wallet-addresses?url=${encodeURIComponent(url)}`,
-      {
-        signal: signal ? AbortSignal.any([signal, timeout]) : timeout
-      }
+      `${baseUrl}${path}?${new URLSearchParams(query)}`,
+      { signal: signal ? AbortSignal.any([signal, timeout]) : timeout }
     )
     if (response.status === 404) return undefined
     if (!response.ok) {
       throw new Error(`wallet backend answered ${response.status}`)
     }
-    const body = (await response.json()) as { result: WalletAddress }
+    const body = (await response.json()) as { result: T }
     return body.result
   }
 
@@ -75,14 +108,36 @@ export function createBusinessCheck(
     const url = tag
       ? new TextDecoder().decode(tag).trim().replace(/^\$/, 'https://')
       : ''
-    const walletAddress = url ? await getWalletAddress(url, signal) : undefined
-    const reason = walletAddress
-      ? checks.map((check) => check(input, walletAddress)).find(Boolean)
-      : 'wallet address is not known'
+    const walletAddress = url
+      ? await get<WalletAddress>('/internal/wallet-addresses', { url }, signal)
+      : undefined
 
-    if (reason) {
-      logger.info({ reason }, 'business check declined')
-      return declined
+    const backend: Backend = {
+      async hasFunds(walletAddress, amount) {
+        const funds = await get<{ sufficient: boolean }>(
+          '/internal/wallet-addresses/funds',
+          {
+            url: walletAddress.url,
+            value: amount.value,
+            assetCode: amount.assetCode,
+            assetScale: String(amount.assetScale)
+          },
+          signal
+        )
+        if (!funds) {
+          throw new Error('wallet backend does not know the wallet address')
+        }
+        return funds.sufficient
+      }
+    }
+
+    const result = walletAddress
+      ? await firstDecline(input, walletAddress, backend)
+      : decline('wallet address is not known')
+
+    if (result) {
+      logger.info({ reason: result.reason }, 'business check declined')
+      return { passed: false, result: result.result }
     }
     return { passed: true }
   }

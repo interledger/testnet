@@ -389,6 +389,10 @@ export class App {
       '/internal/wallet-addresses',
       walletAddressController.getInternalByUrl
     )
+    router.get(
+      '/internal/wallet-addresses/funds',
+      walletAddressController.getInternalFunds
+    )
 
     if (env.ADMIN_NOTIFICATION_SECRET && adminNotificationController) {
       router.post(

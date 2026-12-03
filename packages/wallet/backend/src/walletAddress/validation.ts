@@ -9,6 +9,14 @@ export const externalWalletAddressSchema = z.object({
   })
 })
 
+export const walletAddressFundsSchema = z.object({
+  query: externalWalletAddressSchema.shape.query.extend({
+    value: z.string().regex(/^[0-9]{1,15}$/),
+    assetCode: z.string(),
+    assetScale: z.coerce.number().int().min(0).max(18)
+  })
+})
+
 export const walletAddressSchema = z.object({
   body: z.object({
     walletAddressName: z
