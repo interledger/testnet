@@ -48,10 +48,13 @@ const formatDuration = (duration: string) => {
     .slice(1)
     .split('T')
     .flatMap((part, index) =>
-      [...part.matchAll(/(\d+)([A-Z])/g)].map(([, amount, unit]) => {
-        const label = units[index]?.[unit] ?? unit
-        return `${amount} ${label}${amount === '1' ? '' : 's'}`
-      })
+      [...part.matchAll(/(\d+(?:[.,]\d+)?)([A-Z])/g)].map(
+        ([, amount, unit]) => {
+          const label = units[index]?.[unit] ?? unit
+          const value = amount.replace(',', '.')
+          return `${value} ${label}${Number(value) === 1 ? '' : 's'}`
+        }
+      )
     )
   return parts.length ? formatList(parts) : null
 }
@@ -65,7 +68,8 @@ const formatInterval = (interval: string) => {
   const dateText = date
     ? `, ${dateIsEnd ? 'ending' : 'starting'} ${new Date(date).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })} UTC`
     : ''
-  return `${repeat === 'R0' ? 'one payment scheduled without repetition' : `repeats every ${cadence}${repeat.length > 1 ? `, ${repeat.slice(1)} times` : ''}`}${dateText}`
+  if (repeat === 'R0') return `valid for ${cadence}${dateText}, with no renewal`
+  return `repeats every ${cadence}${repeat.length > 1 ? `, ${repeat.slice(1)} times` : ''}${dateText}`
 }
 
 const capitalize = (text: string) =>
