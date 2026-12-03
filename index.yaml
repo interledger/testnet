@@ -2,8 +2,30 @@ apiVersion: v1
 entries:
   testnet-boutique:
   - apiVersion: v2
+    appVersion: v1.7.1
+    created: "2026-12-03T09:50:27.322326072Z"
+    dependencies:
+    - name: common
+      repository: https://interledger.github.io/charts/interledger
+      version: 0.10.2
+    description: Boutique Helm chart for Kubernetes
+    digest: 23a2b4af904c9b4d9d5dce8c5a83a3d0230a04668dd5534c579518ff5026c46c
+    home: https://github.com/interledger/testnet
+    maintainers:
+    - email: tadej.golobic@gatehub.net
+      name: golobitch
+    - email: beniamin@interledger.foundation
+      name: beniaminmunteanu
+    - email: stephan@interledger.foundation
+      name: Stephan Butler
+    name: testnet-boutique
+    type: application
+    urls:
+    - https://interledger.github.io/testnet/testnet-boutique-1.7.1.tgz
+    version: 1.7.1
+  - apiVersion: v2
     appVersion: v1.7.0
-    created: "2026-11-26T12:27:34.948305322Z"
+    created: "2026-12-03T09:50:27.321199744Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -25,7 +47,7 @@ entries:
     version: 1.7.0
   - apiVersion: v2
     appVersion: v1.6.0
-    created: "2026-11-26T12:27:34.947204688Z"
+    created: "2026-12-03T09:50:27.320083023Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -47,7 +69,7 @@ entries:
     version: 1.6.0
   - apiVersion: v2
     appVersion: v1.5.0
-    created: "2026-11-26T12:27:34.946107992Z"
+    created: "2026-12-03T09:50:27.318908264Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -69,7 +91,7 @@ entries:
     version: 1.5.0
   - apiVersion: v2
     appVersion: v1.4.0
-    created: "2026-11-26T12:27:34.944993523Z"
+    created: "2026-12-03T09:50:27.317692539Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -91,7 +113,7 @@ entries:
     version: 1.4.0
   - apiVersion: v2
     appVersion: v1.3.0
-    created: "2026-11-26T12:27:34.943860288Z"
+    created: "2026-12-03T09:50:27.315549898Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -113,7 +135,7 @@ entries:
     version: 1.3.0
   - apiVersion: v2
     appVersion: v1.2.0
-    created: "2026-11-26T12:27:34.942668315Z"
+    created: "2026-12-03T09:50:27.314276455Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -135,7 +157,7 @@ entries:
     version: 1.2.0
   - apiVersion: v2
     appVersion: v1.1.0
-    created: "2026-11-26T12:27:34.93979835Z"
+    created: "2026-12-03T09:50:27.312942219Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -157,7 +179,7 @@ entries:
     version: 1.1.0
   - apiVersion: v2
     appVersion: v1.0.2
-    created: "2026-11-26T12:27:34.938656529Z"
+    created: "2026-12-03T09:50:27.311795012Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -179,7 +201,7 @@ entries:
     version: 1.0.2
   - apiVersion: v2
     appVersion: v1.0.1
-    created: "2026-11-26T12:27:34.937487558Z"
+    created: "2026-12-03T09:50:27.31066692Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -201,7 +223,7 @@ entries:
     version: 1.0.1
   - apiVersion: v2
     appVersion: v0.10.1
-    created: "2026-11-26T12:27:34.924230633Z"
+    created: "2026-12-03T09:50:27.295690002Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -223,7 +245,7 @@ entries:
     version: 0.10.1
   - apiVersion: v2
     appVersion: v0.10.0
-    created: "2026-11-26T12:27:34.923020896Z"
+    created: "2026-12-03T09:50:27.294340428Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -245,7 +267,7 @@ entries:
     version: 0.10.0
   - apiVersion: v2
     appVersion: v0.9.0
-    created: "2026-11-26T12:27:34.936354744Z"
+    created: "2026-12-03T09:50:27.309541613Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -267,7 +289,7 @@ entries:
     version: 0.9.0
   - apiVersion: v2
     appVersion: v0.8.2
-    created: "2026-11-26T12:27:34.935335713Z"
+    created: "2026-12-03T09:50:27.308431135Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -289,7 +311,7 @@ entries:
     version: 0.8.2
   - apiVersion: v2
     appVersion: v0.8.1
-    created: "2026-11-26T12:27:34.934281426Z"
+    created: "2026-12-03T09:50:27.306054979Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -311,7 +333,7 @@ entries:
     version: 0.8.1
   - apiVersion: v2
     appVersion: v0.8.0
-    created: "2026-11-26T12:27:34.933172858Z"
+    created: "2026-12-03T09:50:27.305037813Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -333,7 +355,7 @@ entries:
     version: 0.8.0
   - apiVersion: v2
     appVersion: v0.7.0
-    created: "2026-11-26T12:27:34.93106256Z"
+    created: "2026-12-03T09:50:27.304007774Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -355,7 +377,7 @@ entries:
     version: 0.7.0
   - apiVersion: v2
     appVersion: v0.6.0
-    created: "2026-11-26T12:27:34.929576197Z"
+    created: "2026-12-03T09:50:27.302861509Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -377,7 +399,7 @@ entries:
     version: 0.6.0
   - apiVersion: v2
     appVersion: v0.5.1
-    created: "2026-11-26T12:27:34.928546275Z"
+    created: "2026-12-03T09:50:27.301769574Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -399,7 +421,7 @@ entries:
     version: 0.5.1
   - apiVersion: v2
     appVersion: v0.5.0
-    created: "2026-11-26T12:27:34.927478583Z"
+    created: "2026-12-03T09:50:27.300639288Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -421,7 +443,7 @@ entries:
     version: 0.5.0
   - apiVersion: v2
     appVersion: v0.4.3
-    created: "2026-11-26T12:27:34.926456306Z"
+    created: "2026-12-03T09:50:27.299489647Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -443,7 +465,7 @@ entries:
     version: 0.4.3
   - apiVersion: v2
     appVersion: v0.4.2
-    created: "2026-11-26T12:27:34.925336667Z"
+    created: "2026-12-03T09:50:27.296930493Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -465,8 +487,30 @@ entries:
     version: 0.4.2
   testnet-wallet:
   - apiVersion: v2
+    appVersion: v1.7.1
+    created: "2026-12-03T09:50:27.378501328Z"
+    dependencies:
+    - name: common
+      repository: https://interledger.github.io/charts/interledger
+      version: 0.10.2
+    description: TestNet Wallet Helm chart for Kubernetes
+    digest: b83a8a9a5151296beb356bd2330709a9231411e1d6a3207cf36e304488c5d057
+    home: https://github.com/interledger/testnet
+    maintainers:
+    - email: tadej.golobic@gatehub.net
+      name: golobitch
+    - email: beniamin@interledger.foundation
+      name: beniaminmunteanu
+    - email: stephan@interledger.foundation
+      name: Stephan Butler
+    name: testnet-wallet
+    type: application
+    urls:
+    - https://interledger.github.io/testnet/testnet-wallet-1.7.1.tgz
+    version: 1.7.1
+  - apiVersion: v2
     appVersion: v1.7.0
-    created: "2026-11-26T12:27:35.001994205Z"
+    created: "2026-12-03T09:50:27.374840756Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -488,7 +532,7 @@ entries:
     version: 1.7.0
   - apiVersion: v2
     appVersion: v1.6.0
-    created: "2026-11-26T12:27:34.998437318Z"
+    created: "2026-12-03T09:50:27.371773398Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -510,7 +554,7 @@ entries:
     version: 1.6.0
   - apiVersion: v2
     appVersion: v1.5.0
-    created: "2026-11-26T12:27:34.995668983Z"
+    created: "2026-12-03T09:50:27.369054522Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -532,7 +576,7 @@ entries:
     version: 1.5.0
   - apiVersion: v2
     appVersion: v1.4.0
-    created: "2026-11-26T12:27:34.991848207Z"
+    created: "2026-12-03T09:50:27.364930571Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -554,7 +598,7 @@ entries:
     version: 1.4.0
   - apiVersion: v2
     appVersion: v1.3.0
-    created: "2026-11-26T12:27:34.989177534Z"
+    created: "2026-12-03T09:50:27.362100288Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -576,7 +620,7 @@ entries:
     version: 1.3.0
   - apiVersion: v2
     appVersion: v1.2.0
-    created: "2026-11-26T12:27:34.986460765Z"
+    created: "2026-12-03T09:50:27.358884704Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -598,7 +642,7 @@ entries:
     version: 1.2.0
   - apiVersion: v2
     appVersion: v1.1.0
-    created: "2026-11-26T12:27:34.982784946Z"
+    created: "2026-12-03T09:50:27.355862697Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -620,7 +664,7 @@ entries:
     version: 1.1.0
   - apiVersion: v2
     appVersion: v1.0.2
-    created: "2026-11-26T12:27:34.980600551Z"
+    created: "2026-12-03T09:50:27.353631981Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -642,7 +686,7 @@ entries:
     version: 1.0.2
   - apiVersion: v2
     appVersion: v1.0.1
-    created: "2026-11-26T12:27:34.978431875Z"
+    created: "2026-12-03T09:50:27.351436661Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -664,7 +708,7 @@ entries:
     version: 1.0.1
   - apiVersion: v2
     appVersion: v0.10.1
-    created: "2026-11-26T12:27:34.953650154Z"
+    created: "2026-12-03T09:50:27.327383155Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -686,7 +730,7 @@ entries:
     version: 0.10.1
   - apiVersion: v2
     appVersion: v0.10.0
-    created: "2026-11-26T12:27:34.951765348Z"
+    created: "2026-12-03T09:50:27.324691171Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -708,7 +752,7 @@ entries:
     version: 0.10.0
   - apiVersion: v2
     appVersion: v0.9.0
-    created: "2026-11-26T12:27:34.975460038Z"
+    created: "2026-12-03T09:50:27.347888416Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -730,7 +774,7 @@ entries:
     version: 0.9.0
   - apiVersion: v2
     appVersion: v0.8.2
-    created: "2026-11-26T12:27:34.973154676Z"
+    created: "2026-12-03T09:50:27.346040143Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -752,7 +796,7 @@ entries:
     version: 0.8.2
   - apiVersion: v2
     appVersion: v0.8.1
-    created: "2026-11-26T12:27:34.971269879Z"
+    created: "2026-12-03T09:50:27.34428883Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -774,7 +818,7 @@ entries:
     version: 0.8.1
   - apiVersion: v2
     appVersion: v0.8.0
-    created: "2026-11-26T12:27:34.969422462Z"
+    created: "2026-12-03T09:50:27.341923245Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -796,7 +840,7 @@ entries:
     version: 0.8.0
   - apiVersion: v2
     appVersion: v0.7.0
-    created: "2026-11-26T12:27:34.966499909Z"
+    created: "2026-12-03T09:50:27.339373231Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -818,7 +862,7 @@ entries:
     version: 0.7.0
   - apiVersion: v2
     appVersion: v0.6.0
-    created: "2026-11-26T12:27:34.96386844Z"
+    created: "2026-12-03T09:50:27.337560003Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -840,7 +884,7 @@ entries:
     version: 0.6.0
   - apiVersion: v2
     appVersion: v0.5.1
-    created: "2026-11-26T12:27:34.961985296Z"
+    created: "2026-12-03T09:50:27.335713412Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -862,7 +906,7 @@ entries:
     version: 0.5.1
   - apiVersion: v2
     appVersion: v0.5.0
-    created: "2026-11-26T12:27:34.960209824Z"
+    created: "2026-12-03T09:50:27.332885256Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -884,7 +928,7 @@ entries:
     version: 0.5.0
   - apiVersion: v2
     appVersion: v0.4.3
-    created: "2026-11-26T12:27:34.957214876Z"
+    created: "2026-12-03T09:50:27.331004883Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -906,7 +950,7 @@ entries:
     version: 0.4.3
   - apiVersion: v2
     appVersion: v0.4.2
-    created: "2026-11-26T12:27:34.955422892Z"
+    created: "2026-12-03T09:50:27.329209959Z"
     dependencies:
     - name: common
       repository: https://interledger.github.io/charts/interledger
@@ -926,4 +970,4 @@ entries:
     urls:
     - https://interledger.github.io/testnet/testnet-wallet-0.4.2.tgz
     version: 0.4.2
-generated: "2026-11-26T12:27:34.921524715Z"
+generated: "2026-12-03T09:50:27.292890086Z"
