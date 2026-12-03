@@ -36,6 +36,13 @@ common.deployment, because common.probe cannot render a tcpSocket probe.
         "tls" $tls)
       "start_timeout_ms" (int $hsm.startTimeoutMs)
       "stop_timeout_ms" (int $hsm.stopTimeoutMs) }}
+{{- $businessCheck := and (eq $role "issuer") (dig "businessCheck" "enabled" false $adapter) }}
+{{- if $businessCheck }}
+{{- $backendPort := (first $.Values.services.backend.ports).port }}
+{{- $_ := set $config "business_check" (dict
+      "backend_url" (printf "http://%s-%s:%d" (include "common.fullname" $) $.Values.services.backend.name (int $backendPort))
+      "timeout_ms" (int $adapter.businessCheck.timeoutMs)) }}
+{{- end }}
 {{- $configYaml := toYaml $config }}
 ---
 apiVersion: v1

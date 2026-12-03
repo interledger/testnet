@@ -135,6 +135,21 @@ tests:
           path: data["config.yaml"]
           pattern: "grpc:\n  port: 50052\n"
 
+  - it: 'points the issuer business check at the backend'
+    set:
+      hsmAdapter:
+        issuer:
+          enabled: true
+          businessCheck:
+            enabled: true
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "business_check:\n  backend_url: http://test-testnet-wallet-backend-service:4003\n  timeout_ms: 2000\n"
+
   - it: 'selects only its own pods from the Service'
     set:
       hsmAdapter:

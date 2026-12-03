@@ -8,7 +8,9 @@ import {
   type AtallaTransportConfig,
   type Logger
 } from '@interledger/hsm-atalla-transport'
+import type { BusinessCheck } from '@interledger/hsm-atalla-issuer'
 import { pino, type DestinationStream } from 'pino'
+import { createBusinessCheck } from './business-check'
 import { readConfig, type AdapterConfig, type Env, type Role } from './config'
 
 export interface AdapterServer {
@@ -22,6 +24,7 @@ export interface ServerConfig {
   transport: AtallaTransport
   interceptors: Interceptor[]
   logger: Logger
+  businessCheck?: BusinessCheck
 }
 
 export type ServerFactory = (config: ServerConfig) => AdapterServer
@@ -95,7 +98,10 @@ export async function main(
     grpc: config.grpc,
     transport,
     interceptors: [logCalls(logger, config.logPayloads)],
-    logger
+    logger,
+    ...(config.businessCheck && {
+      businessCheck: createBusinessCheck(config.businessCheck, logger)
+    })
   })
 
   let stopping = false

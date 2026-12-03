@@ -7,8 +7,15 @@ import {
   walletAddressSchema,
   updateWalletAddressSchema
 } from './validation'
-import { Controller, toSuccessResponse } from '@shared/backend'
+import { Controller, NotFound, toSuccessResponse } from '@shared/backend'
 import { WalletAddressOP, WalletAddressResponse } from '@wallet/shared'
+
+interface InternalWalletAddress {
+  url: string
+  active: boolean
+  assetCode: string
+  assetScale: number
+}
 
 interface IWalletAddressController {
   create: Controller<WalletAddress>
@@ -91,6 +98,32 @@ export class WalletAddressController implements IWalletAddressController {
       const externalWalletAddress =
         await this.walletAddressService.getExternalWalletAddress(url)
       res.status(200).json(toSuccessResponse(externalWalletAddress))
+    } catch (e) {
+      next(e)
+    }
+  }
+
+  getInternalByUrl = async (
+    req: Request,
+    res: CustomResponse<InternalWalletAddress>,
+    next: NextFunction
+  ) => {
+    try {
+      const {
+        query: { url }
+      } = await validate(externalWalletAddressSchema, req)
+      const walletAddress = await this.walletAddressService.getByUrl(url)
+      if (!walletAddress) {
+        throw new NotFound()
+      }
+      res.status(200).json(
+        toSuccessResponse({
+          url: walletAddress.url,
+          active: walletAddress.active,
+          assetCode: walletAddress.account.assetCode,
+          assetScale: walletAddress.account.assetScale
+        })
+      )
     } catch (e) {
       next(e)
     }

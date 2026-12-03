@@ -472,6 +472,10 @@ hsmAdapter:
       # tag: "v0.1.66"   # Use this to override the image tag for just this image
     # atalla:
     #   host: 10.0.0.1
+    # Before an approval, ask the backend for the cardholder's wallet address.
+    businessCheck:
+      enabled: false
+      timeoutMs: 2000
     podAnnotations: {}
 
   merchant:

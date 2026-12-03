@@ -37,3 +37,19 @@ stop_timeout_ms: 10000
 ```
 
 The values shown are the defaults, except `atalla.host` and `atalla.port`.
+
+### Business check
+
+`hsm-adapter-issuer` can check the cardholder's wallet address before it
+approves a payment. Add to its configuration:
+
+```yaml
+business_check:
+  backend_url: http://wallet-backend:3003 # required
+  timeout_ms: 2000
+```
+
+The adapter reads the wallet address in `DFF101` from the backend
+(`GET /internal/wallet-addresses`). It declines the payment when the address is
+unknown or inactive, or when the payment is not in EUR or not in the wallet's
+currency. When the backend does not answer, the authorization fails.
