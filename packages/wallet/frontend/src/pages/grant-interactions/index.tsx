@@ -19,6 +19,78 @@ type GrantInteractionPageProps = InferGetServerSidePropsType<
   typeof getServerSideProps
 >
 
+type GrantAccess = GrantResponse['access'][number]
+
+const formatList = (items: string[]) =>
+  items.length < 2
+    ? items.join('')
+    : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
+
+const describeAccess = ({ type, actions, identifier }: GrantAccess) => {
+  const verbs: Record<string, string> = {
+    create: 'make',
+    read: 'view',
+    list: 'list'
+  }
+  const permission =
+    type === 'outgoing-payment'
+      ? `${formatList(actions.map((action) => verbs[action] ?? action))} outgoing payments`
+      : `perform ${actions.join(', ')} actions on ${type}`
+  return `${permission}${identifier ? ` ${type === 'outgoing-payment' ? 'from' : 'for'} ${identifier}` : ''}`
+}
+
+const formatDuration = (duration: string) => {
+  const units: Record<string, string>[] = [
+    { Y: 'year', M: 'month', W: 'week', D: 'day' },
+    { H: 'hour', M: 'minute', S: 'second' }
+  ]
+  const parts = duration
+    .slice(1)
+    .split('T')
+    .flatMap((part, index) =>
+      [...part.matchAll(/(\d+)([A-Z])/g)].map(([, amount, unit]) => {
+        const label = units[index]?.[unit] ?? unit
+        return `${amount} ${label}${amount === '1' ? '' : 's'}`
+      })
+    )
+  return parts.length ? formatList(parts) : null
+}
+
+const formatInterval = (interval: string) => {
+  const [repeat, first, second] = interval.split('/')
+  const dateIsEnd = first?.startsWith('P') ?? false
+  const cadence = formatDuration(dateIsEnd ? (first ?? '') : (second ?? ''))
+  if (!repeat?.startsWith('R') || !cadence) return 'repeats on a schedule'
+  const date = dateIsEnd ? second : first
+  const dateText = date
+    ? `, ${dateIsEnd ? 'ending' : 'starting'} ${new Date(date).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })} UTC`
+    : ''
+  return `${repeat === 'R0' ? 'one payment scheduled without repetition' : `repeats every ${cadence}${repeat.length > 1 ? `, ${repeat.slice(1)} times` : ''}`}${dateText}`
+}
+
+const capitalize = (text: string) =>
+  text.charAt(0).toUpperCase() + text.slice(1)
+
+const describeGrantAccess = (access: GrantAccess) => {
+  const limits = access.limits
+  return [
+    `${capitalize(describeAccess(access))}.`,
+    ...(limits?.debitAmount?.formattedAmount
+      ? [
+          `Up to ${limits.debitAmount.formattedAmount} may be debited from your wallet.`
+        ]
+      : []),
+    ...(limits?.receiveAmount?.formattedAmount
+      ? [
+          `Recipients may receive up to ${limits.receiveAmount.formattedAmount} (your wallet may be debited a different amount).`
+        ]
+      : []),
+    ...(limits?.interval
+      ? [`${capitalize(formatInterval(limits.interval))}.`]
+      : [])
+  ]
+}
+
 const GrantInteractionPage = ({
   grant,
   interactionId,
@@ -98,24 +170,17 @@ const GrantInteractionPage = ({
           </>
         ) : (
           <>
-            <div className="mt-20 text-base">
-              {(() => {
-                const amounts = grant.access
-                  .map(
-                    (accessItem) =>
-                      accessItem.limits?.debitAmount?.formattedAmount
-                  )
-                  .filter((amount): amount is string => !!amount)
-                return (
-                  amounts.length > 0 && (
-                    <div>
-                      {amounts.length === 1
-                        ? `${client} is requesting access to ${amounts[0]}.`
-                        : `${client} is requesting access to the following amounts: ${amounts.join(', ')}.`}
-                    </div>
-                  )
-                )
-              })()}
+            <div className="mt-20 space-y-3 text-left text-base">
+              <p className="font-semibold">
+                {client} is requesting the following access:
+              </p>
+              {grant.access.map((accessItem, index) => (
+                <div key={index} className="space-y-1">
+                  {describeGrantAccess(accessItem).map((line) => (
+                    <p key={line}>{line}</p>
+                  ))}
+                </div>
+              ))}
             </div>
             <div className="mx-auto mt-10 flex w-full max-w-xl justify-evenly">
               <Button
@@ -151,23 +216,17 @@ const GrantInteractionPage = ({
           width={500}
           height={150}
         />
-        <div className="mt-20 text-xl">
-          {(() => {
-            const amounts = grant.access
-              .map(
-                (accessItem) => accessItem.limits?.debitAmount?.formattedAmount
-              )
-              .filter((amount): amount is string => !!amount)
-            return (
-              amounts.length > 0 && (
-                <div>
-                  {amounts.length === 1
-                    ? `${client} was previously granted access to ${amounts[0]}.`
-                    : `${client} was previously granted access to the following amounts: ${amounts.join(', ')}.`}
-                </div>
-              )
-            )
-          })()}
+        <div className="mt-20 space-y-3 text-left text-xl">
+          <p className="font-semibold">
+            {client} was previously granted the following access:
+          </p>
+          {grant.access.map((accessItem, index) => (
+            <div key={index} className="space-y-1">
+              {describeGrantAccess(accessItem).map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
+          ))}
         </div>
         <div className="mx-auto mt-10 flex w-full max-w-xl justify-evenly">
           <Button
@@ -240,6 +299,13 @@ export const getServerSideProps: GetServerSideProps<{
           value: access.limits.debitAmount.value ?? 0,
           assetCode: access.limits.debitAmount.assetCode,
           assetScale: access.limits.debitAmount.assetScale
+        }).amount
+      }
+      if (access.limits.receiveAmount) {
+        access.limits.receiveAmount.formattedAmount = formatAmount({
+          value: access.limits.receiveAmount.value,
+          assetCode: access.limits.receiveAmount.assetCode,
+          assetScale: access.limits.receiveAmount.assetScale
         }).amount
       }
     }
