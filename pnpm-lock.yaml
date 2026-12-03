@@ -673,20 +673,20 @@ importers:
   packages/wallet/hsm-adapter:
     dependencies:
       '@bufbuild/protobuf':
-        specifier: ^2.14.1
-        version: 2.14.1
+        specifier: ^2.17.0
+        version: 2.17.0
       '@connectrpc/connect':
         specifier: ^2.2.0
-        version: 2.2.0(@bufbuild/protobuf@2.14.1)
+        version: 2.2.0(@bufbuild/protobuf@2.17.0)
       '@interledger/hsm-atalla-issuer':
-        specifier: 0.8.0
-        version: 0.8.0
+        specifier: 0.10.0
+        version: 0.10.0
       '@interledger/hsm-atalla-merchant':
-        specifier: 0.8.0
-        version: 0.8.0
+        specifier: 0.10.0
+        version: 0.10.0
       '@interledger/hsm-atalla-transport':
-        specifier: 0.8.0
-        version: 0.8.0
+        specifier: 0.10.0
+        version: 0.10.0
       pino:
         specifier: ^10.3.1
         version: 10.4.0
@@ -1077,18 +1077,13 @@ packages:
   '@bcoe/v8-coverage@0.2.3':
     resolution: {integrity: sha512-0hYQ8SB4Db5zvZB4axdMHGwEaQjkZzFjQiN9LVYvIFB2nSUHW9tYpxWriPrWDASIxiaXax83REcLxuSdnGPZtw==}
 
-  '@buf/interledger_hsm-adapter.bufbuild_es@2.14.1-20260908132548-6de218c8c2e5.3':
-    resolution: {tarball: https://buf.build/gen/npm/v1/@buf/interledger_hsm-adapter.bufbuild_es/-/interledger_hsm-adapter.bufbuild_es-2.14.1-20260908132548-6de218c8c2e5.3.tgz}
+  '@buf/interledger_hsm-adapter.bufbuild_es@2.17.0-20261201142200-21d7b0d1c889.1':
+    resolution: {tarball: https://buf.build/gen/npm/v1/@buf/interledger_hsm-adapter.bufbuild_es/-/interledger_hsm-adapter.bufbuild_es-2.17.0-20261201142200-21d7b0d1c889.1.tgz}
     peerDependencies:
-      '@bufbuild/protobuf': ^2.14.1
+      '@bufbuild/protobuf': ^2.17.0
 
-  '@buf/interledger_hsm-adapter.bufbuild_es@2.14.1-20261112083719-3a1473953a42.3':
-    resolution: {tarball: https://buf.build/gen/npm/v1/@buf/interledger_hsm-adapter.bufbuild_es/-/interledger_hsm-adapter.bufbuild_es-2.14.1-20261112083719-3a1473953a42.3.tgz}
-    peerDependencies:
-      '@bufbuild/protobuf': ^2.14.1
-
-  '@bufbuild/protobuf@2.14.1':
-    resolution: {integrity: sha512-agRJn3+EJDUe8AvxTx/LnHA/GErvLE62pSaSk7+MwFOtOv8eWBu/qCq2qoZjBjVZ3C2aiFJCveuSs17KMkYGOw==}
+  '@bufbuild/protobuf@2.17.0':
+    resolution: {integrity: sha512-hcPkSz6D7MiTU/5VBBhK+kxaYDoOdQ6yJRFJ3kS8Nydp+VZXfg1vrpABKPNod8bXMufsVCmiUJVIKFzCzta4uw==}
 
   '@colors/colors@1.5.0':
     resolution: {integrity: sha512-ooWCrlZP11i8GImSjTHYHLkvFDP48nS4+204nGb1RiX/WXYHmJA2III9/e2DWVabCESdW7hBAEzHRqUn9OUVvQ==}
@@ -2032,14 +2027,14 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@interledger/hsm-atalla-issuer@0.8.0':
-    resolution: {integrity: sha512-qJzYmvE7d8AicpD/B58R5DMS8EirN71EYCl4nqskaOHXqb5aEYWGOf2/QrZ30+a+1e2LIpUBtiTlYUObwx/rPA==}
+  '@interledger/hsm-atalla-issuer@0.10.0':
+    resolution: {integrity: sha512-31rF4HXhulpNB9fkurdF3iqWsTYhRrTEpsfJcLIQpJqPXOBG4Uw1rsqXpmj+nSRFZHSeMmFfxq9SnKlg1wW1pw==}
 
-  '@interledger/hsm-atalla-merchant@0.8.0':
-    resolution: {integrity: sha512-dpycyrwuR3U9BIPHZg9nHFc6dappzKpccXGFqL3Yz6jxJEa3k9OCSAkn2Ri7vLyjycn9vvmurT62KWc78eWiUA==}
+  '@interledger/hsm-atalla-merchant@0.10.0':
+    resolution: {integrity: sha512-v6EG+G+8gtkPN4ccn4iA0zSiG2T2ZXXT7e5t/RRZC5aRRJezFV/Nv7ggI1amZR445Vt5/YD4ydBMRV2um0VKVA==}
 
-  '@interledger/hsm-atalla-transport@0.8.0':
-    resolution: {integrity: sha512-1nJNvZUka9GScRjgyKnFjPzjP7AsGm5gh7S0Et+AhKxl+TFwEqUw0MLRW54t8w6RJuqd8ehDS61n3zazmhpuTw==}
+  '@interledger/hsm-atalla-transport@0.10.0':
+    resolution: {integrity: sha512-rVl8egKprGOs+p+V6a6kpLM5fHESQNzfYoqOo+ADDmR5IvQBmXs8/w1MjMLoN9VxlHA7KTM6CZsfZPKR7Kp0Nw==}
 
   '@interledger/http-signature-utils@2.0.3':
     resolution: {integrity: sha512-/vn6+FxZ3g1A5ZC3vOVivjFns5A6F4lhEmdAGg3W9mD2uADXI575rIBcMdqI3wTOJo7qOXRutPXOG/jXONFs/Q==}
@@ -8146,29 +8141,25 @@ snapshots:
 
   '@bcoe/v8-coverage@0.2.3': {}
 
-  '@buf/interledger_hsm-adapter.bufbuild_es@2.14.1-20260908132548-6de218c8c2e5.3(@bufbuild/protobuf@2.14.1)':
+  '@buf/interledger_hsm-adapter.bufbuild_es@2.17.0-20261201142200-21d7b0d1c889.1(@bufbuild/protobuf@2.17.0)':
     dependencies:
-      '@bufbuild/protobuf': 2.14.1
+      '@bufbuild/protobuf': 2.17.0
 
-  '@buf/interledger_hsm-adapter.bufbuild_es@2.14.1-20261112083719-3a1473953a42.3(@bufbuild/protobuf@2.14.1)':
-    dependencies:
-      '@bufbuild/protobuf': 2.14.1
-
-  '@bufbuild/protobuf@2.14.1': {}
+  '@bufbuild/protobuf@2.17.0': {}
 
   '@colors/colors@1.5.0':
     optional: true
 
   '@colors/colors@1.6.0': {}
 
-  '@connectrpc/connect-node@2.2.0(@bufbuild/protobuf@2.14.1)(@connectrpc/connect@2.2.0(@bufbuild/protobuf@2.14.1))':
+  '@connectrpc/connect-node@2.2.0(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.2.0(@bufbuild/protobuf@2.17.0))':
     dependencies:
-      '@bufbuild/protobuf': 2.14.1
-      '@connectrpc/connect': 2.2.0(@bufbuild/protobuf@2.14.1)
+      '@bufbuild/protobuf': 2.17.0
+      '@connectrpc/connect': 2.2.0(@bufbuild/protobuf@2.17.0)
 
-  '@connectrpc/connect@2.2.0(@bufbuild/protobuf@2.14.1)':
+  '@connectrpc/connect@2.2.0(@bufbuild/protobuf@2.17.0)':
     dependencies:
-      '@bufbuild/protobuf': 2.14.1
+      '@bufbuild/protobuf': 2.17.0
 
   '@cucumber/cucumber-expressions@18.0.1':
     dependencies:
@@ -9195,24 +9186,24 @@ snapshots:
   '@img/sharp-win32-x64@0.34.4':
     optional: true
 
-  '@interledger/hsm-atalla-issuer@0.8.0':
+  '@interledger/hsm-atalla-issuer@0.10.0':
     dependencies:
-      '@buf/interledger_hsm-adapter.bufbuild_es': 2.14.1-20261112083719-3a1473953a42.3(@bufbuild/protobuf@2.14.1)
-      '@bufbuild/protobuf': 2.14.1
-      '@connectrpc/connect': 2.2.0(@bufbuild/protobuf@2.14.1)
-      '@connectrpc/connect-node': 2.2.0(@bufbuild/protobuf@2.14.1)(@connectrpc/connect@2.2.0(@bufbuild/protobuf@2.14.1))
-      '@interledger/hsm-atalla-transport': 0.8.0
+      '@buf/interledger_hsm-adapter.bufbuild_es': 2.17.0-20261201142200-21d7b0d1c889.1(@bufbuild/protobuf@2.17.0)
+      '@bufbuild/protobuf': 2.17.0
+      '@connectrpc/connect': 2.2.0(@bufbuild/protobuf@2.17.0)
+      '@connectrpc/connect-node': 2.2.0(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.2.0(@bufbuild/protobuf@2.17.0))
+      '@interledger/hsm-atalla-transport': 0.10.0
 
-  '@interledger/hsm-atalla-merchant@0.8.0':
+  '@interledger/hsm-atalla-merchant@0.10.0':
     dependencies:
-      '@buf/interledger_hsm-adapter.bufbuild_es': 2.14.1-20260908132548-6de218c8c2e5.3(@bufbuild/protobuf@2.14.1)
-      '@bufbuild/protobuf': 2.14.1
-      '@connectrpc/connect': 2.2.0(@bufbuild/protobuf@2.14.1)
-      '@connectrpc/connect-node': 2.2.0(@bufbuild/protobuf@2.14.1)(@connectrpc/connect@2.2.0(@bufbuild/protobuf@2.14.1))
-      '@interledger/hsm-atalla-transport': 0.8.0
+      '@buf/interledger_hsm-adapter.bufbuild_es': 2.17.0-20261201142200-21d7b0d1c889.1(@bufbuild/protobuf@2.17.0)
+      '@bufbuild/protobuf': 2.17.0
+      '@connectrpc/connect': 2.2.0(@bufbuild/protobuf@2.17.0)
+      '@connectrpc/connect-node': 2.2.0(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.2.0(@bufbuild/protobuf@2.17.0))
+      '@interledger/hsm-atalla-transport': 0.10.0
       uint8arrays: 6.1.1
 
-  '@interledger/hsm-atalla-transport@0.8.0': {}
+  '@interledger/hsm-atalla-transport@0.10.0': {}
 
   '@interledger/http-signature-utils@2.0.3':
     dependencies:
