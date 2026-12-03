@@ -2,12 +2,19 @@ import { WalletAddress } from '@/walletAddress/model'
 import { validate } from '@/shared/validate'
 import type { NextFunction, Request } from 'express'
 import { WalletAddressService } from './service'
+import { AccountService } from '@/account/service'
 import {
   externalWalletAddressSchema,
+  walletAddressFundsSchema,
   walletAddressSchema,
   updateWalletAddressSchema
 } from './validation'
-import { Controller, NotFound, toSuccessResponse } from '@shared/backend'
+import {
+  BadRequest,
+  Controller,
+  NotFound,
+  toSuccessResponse
+} from '@shared/backend'
 import { WalletAddressOP, WalletAddressResponse } from '@wallet/shared'
 
 interface InternalWalletAddress {
@@ -25,7 +32,10 @@ interface IWalletAddressController {
 }
 
 export class WalletAddressController implements IWalletAddressController {
-  constructor(private walletAddressService: WalletAddressService) {}
+  constructor(
+    private walletAddressService: WalletAddressService,
+    private accountService: AccountService
+  ) {}
 
   create = async (
     req: Request,
@@ -124,6 +134,35 @@ export class WalletAddressController implements IWalletAddressController {
           assetScale: walletAddress.account.assetScale
         })
       )
+    } catch (e) {
+      next(e)
+    }
+  }
+
+  getInternalFunds = async (
+    req: Request,
+    res: CustomResponse<{ sufficient: boolean }>,
+    next: NextFunction
+  ) => {
+    try {
+      const {
+        query: { url, value, assetCode, assetScale }
+      } = await validate(walletAddressFundsSchema, req)
+      const walletAddress = await this.walletAddressService.getByUrl(url)
+      if (!walletAddress) {
+        throw new NotFound()
+      }
+      if (walletAddress.account.assetCode !== assetCode) {
+        throw new BadRequest(
+          `Account holds ${walletAddress.account.assetCode}, not ${assetCode}`
+        )
+      }
+      const sufficient = await this.accountService.hasAvailableBalance(
+        walletAddress.account,
+        value,
+        assetScale
+      )
+      res.status(200).json(toSuccessResponse({ sufficient }))
     } catch (e) {
       next(e)
     }

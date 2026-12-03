@@ -50,19 +50,27 @@ function input(
 function backend(
   status: number,
   result?: WalletAddress,
-  requests: { url: string; init: RequestInit }[] = []
+  requests: { url: string; init: RequestInit }[] = [],
+  funds: { status: number; sufficient?: boolean } = {
+    status: 200,
+    sufficient: true
+  }
 ): Fetch {
   return (async (url: string, init: RequestInit) => {
     requests.push({ url, init })
-    return new Response(JSON.stringify({ success: status < 400, result }), {
-      status
-    })
+    const answer = new URL(url).pathname.endsWith('/funds')
+      ? { status: funds.status, result: { sufficient: funds.sufficient } }
+      : { status, result }
+    return new Response(
+      JSON.stringify({ success: answer.status < 400, result: answer.result }),
+      { status: answer.status }
+    )
   }) as Fetch
 }
 
 const declined = { passed: false, result: AuthorisationResult.DECLINED }
 
-test('passes an active EUR wallet address', async () => {
+test('passes an active EUR wallet address with enough funds', async () => {
   const requests: { url: string; init: RequestInit }[] = []
   const check = createBusinessCheck(
     config,
@@ -75,6 +83,48 @@ test('passes an active EUR wallet address', async () => {
     requests[0].url,
     'http://backend:3003/internal/wallet-addresses?url=https%3A%2F%2Filp.example%2Falice'
   )
+  assert.equal(
+    requests[1].url,
+    'http://backend:3003/internal/wallet-addresses/funds?url=https%3A%2F%2Filp.example%2Falice&value=1250&assetCode=EUR&assetScale=2'
+  )
+})
+
+test('declines with insufficient funds when the balance is too low', async () => {
+  const check = createBusinessCheck(
+    config,
+    silent,
+    backend(200, alice, [], { status: 200, sufficient: false })
+  )
+
+  assert.deepEqual(await check(input()), {
+    passed: false,
+    result: AuthorisationResult.INSUFFICIENT_FUNDS
+  })
+})
+
+test('asks for the balance only when the other checks pass', async () => {
+  const requests: { url: string; init: RequestInit }[] = []
+  const check = createBusinessCheck(
+    config,
+    silent,
+    backend(200, { ...alice, active: false }, requests)
+  )
+
+  assert.deepEqual(await check(input()), declined)
+  assert.equal(requests.length, 1)
+})
+
+test('throws when the balance cannot be read', async () => {
+  for (const status of [404, 500]) {
+    await assert.rejects(
+      createBusinessCheck(
+        config,
+        silent,
+        backend(200, alice, [], { status })
+      )(input()),
+      /wallet backend/
+    )
+  }
 })
 
 test('declines a card without a wallet address, without asking the backend', async () => {
