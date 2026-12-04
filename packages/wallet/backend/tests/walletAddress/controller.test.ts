@@ -231,6 +231,56 @@ describe('Wallet Address', () => {
     })
   })
 
+  describe('Get Internal Wallet Address', () => {
+    const internal = {
+      url: 'https://ilp.example/alice',
+      active: true,
+      account: { assetCode: 'EUR', assetScale: 2 }
+    }
+
+    it('should return the wallet address and its asset', async () => {
+      const getByUrl = jest.fn().mockResolvedValueOnce(internal)
+      Reflect.set(walletAddressController, 'walletAddressService', {
+        getByUrl
+      })
+      req.query = { url: '$ilp.example/alice' }
+
+      await walletAddressController.getInternalByUrl(req, res, next)
+
+      expect(getByUrl).toHaveBeenCalledWith('https://ilp.example/alice')
+      expect(res.statusCode).toBe(200)
+      expect(res._getJSONData().result).toEqual({
+        url: 'https://ilp.example/alice',
+        active: true,
+        assetCode: 'EUR',
+        assetScale: 2
+      })
+    })
+
+    it('should return 404 for an unknown wallet address', async () => {
+      Reflect.set(walletAddressController, 'walletAddressService', {
+        getByUrl: jest.fn().mockResolvedValueOnce(undefined)
+      })
+      req.query = { url: 'https://ilp.example/nobody' }
+
+      await walletAddressController.getInternalByUrl(req, res, (err) => {
+        next(err)
+        errorHandler(err, req, res, next)
+      })
+
+      expect(res.statusCode).toBe(404)
+    })
+
+    it('should return 400 without a url', async () => {
+      await walletAddressController.getInternalByUrl(req, res, (err) => {
+        next(err)
+        errorHandler(err, req, res, next)
+      })
+
+      expect(res.statusCode).toBe(400)
+    })
+  })
+
   describe('Get Wallet Address by ID', () => {
     it('should return a Wallet Address', async () => {
       const { account } = await prepareWADependencies()

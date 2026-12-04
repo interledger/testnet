@@ -6,6 +6,7 @@ import type {
 } from '@interledger/hsm-atalla-transport'
 import { parse } from 'yaml'
 import { z } from 'zod'
+import type { BusinessCheckConfig } from './business-check'
 
 export type Role = 'issuer' | 'merchant'
 
@@ -24,6 +25,7 @@ export interface AdapterConfig {
   hsm: AtallaTransportConfig
   startTimeoutMs: number
   stopTimeoutMs: number
+  businessCheck?: BusinessCheckConfig
 }
 
 export type Env = Record<string, string | undefined>
@@ -69,7 +71,14 @@ const configFileSchema = z
       })
       .strict(),
     start_timeout_ms: positive.default(15_000),
-    stop_timeout_ms: positive.default(10_000)
+    stop_timeout_ms: positive.default(10_000),
+    business_check: z
+      .object({
+        backend_url: z.string().url(),
+        timeout_ms: z.number().int().min(1).max(2_147_483_647).default(2_000)
+      })
+      .strict()
+      .optional()
   })
   .strict()
 
@@ -125,7 +134,22 @@ export function readConfig(
       tls: readTls(file.atalla.tls, dirname(configPath), readFile)
     },
     startTimeoutMs: file.start_timeout_ms,
-    stopTimeoutMs: file.stop_timeout_ms
+    stopTimeoutMs: file.stop_timeout_ms,
+    businessCheck: readBusinessCheck(role, file.business_check)
+  }
+}
+
+function readBusinessCheck(
+  role: Role,
+  businessCheck: z.infer<typeof configFileSchema>['business_check']
+): BusinessCheckConfig | undefined {
+  if (!businessCheck) return undefined
+  if (role !== 'issuer') {
+    throw new Error('business_check is only for hsm-adapter-issuer')
+  }
+  return {
+    backendUrl: businessCheck.backend_url,
+    timeoutMs: businessCheck.timeout_ms
   }
 }
 

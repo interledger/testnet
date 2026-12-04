@@ -385,6 +385,11 @@ export class App {
       gateHubController.webhook
     )
 
+    router.get(
+      '/internal/wallet-addresses',
+      walletAddressController.getInternalByUrl
+    )
+
     if (env.ADMIN_NOTIFICATION_SECRET && adminNotificationController) {
       router.post(
         '/admin/notifications/email',

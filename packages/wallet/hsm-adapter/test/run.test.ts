@@ -539,3 +539,45 @@ test('createLogger builds a pino logger at the configured level', () => {
   )
   assert.equal((logger as unknown as { level: string }).level, 'debug')
 })
+
+test('readConfig reads business_check for the issuer only', () => {
+  const businessCheck = 'business_check:\n  backend_url: http://backend:3003\n'
+  const issuerEnv = configEnv(businessCheck)
+
+  assert.equal(readConfig('issuer', env).businessCheck, undefined)
+  assert.deepEqual(readConfig('issuer', issuerEnv).businessCheck, {
+    backendUrl: 'http://backend:3003',
+    timeoutMs: 2000
+  })
+  assert.throws(
+    () => readConfig('merchant', issuerEnv),
+    /business_check is only for hsm-adapter-issuer/
+  )
+  assert.throws(
+    () =>
+      readConfig('issuer', configEnv(`${businessCheck}  timeout_ms: 1.5\n`)),
+    /business_check.timeout_ms/
+  )
+})
+
+test('main gives the issuer server a business check when business_check is set', async () => {
+  const procEnv = configEnv(
+    'business_check:\n  backend_url: http://backend:3003\n'
+  )
+  const configs: (ServerConfig | undefined)[] = []
+  for (const proc of [new FakeProcess(procEnv), new FakeProcess(env)]) {
+    const server = new FakeServer()
+    await main(
+      'issuer',
+      (c) => {
+        configs.push(c)
+        return server
+      },
+      proc,
+      () => recordingLogger({ lines: [] }),
+      () => new FakeTransport(server.calls)
+    )
+  }
+  assert.equal(typeof configs[0]?.businessCheck, 'function')
+  assert.equal(configs[1]?.businessCheck, undefined)
+})
