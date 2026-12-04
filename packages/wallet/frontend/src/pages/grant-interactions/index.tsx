@@ -107,13 +107,32 @@ const GrantInteractionPage = ({
                   )
                   .filter((amount): amount is string => !!amount)
                 return (
-                  amounts.length > 0 && (
-                    <div>
-                      {amounts.length === 1
-                        ? `${client} is requesting access to ${amounts[0]}.`
-                        : `${client} is requesting access to the following amounts: ${amounts.join(', ')}.`}
-                    </div>
-                  )
+                  <>
+                    {amounts.length > 0 && (
+                      <div>
+                        {amounts.length === 1
+                          ? `${client} is requesting access to ${amounts[0]}.`
+                          : `${client} is requesting access to the following amounts: ${amounts.join(', ')}.`}
+                      </div>
+                    )}
+                    {grant.access.map((accessItem, index) => {
+                      const amount =
+                        accessItem.limits?.receiveAmount?.formattedAmount
+                      if (!amount) return null
+                      const repeat = accessItem.limits?.interval?.split('/')[0]
+
+                      return (
+                        <div key={index}>
+                          {client} is requesting recipients to receive up to{' '}
+                          {amount}. This is the recipient-side amount, not the
+                          amount debited from your wallet.
+                          {repeat && repeat !== 'R0'
+                            ? ' This is a recurring payment.'
+                            : ''}
+                        </div>
+                      )
+                    })}
+                  </>
                 )
               })()}
             </div>
@@ -240,6 +259,13 @@ export const getServerSideProps: GetServerSideProps<{
           value: access.limits.debitAmount.value ?? 0,
           assetCode: access.limits.debitAmount.assetCode,
           assetScale: access.limits.debitAmount.assetScale
+        }).amount
+      }
+      if (access.limits.receiveAmount) {
+        access.limits.receiveAmount.formattedAmount = formatAmount({
+          value: access.limits.receiveAmount.value,
+          assetCode: access.limits.receiveAmount.assetCode,
+          assetScale: access.limits.receiveAmount.assetScale
         }).amount
       }
     }
