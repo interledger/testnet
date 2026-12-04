@@ -51,5 +51,5 @@ business_check:
 
 The adapter reads the wallet address in `DFF101` from the backend
 (`GET /internal/wallet-addresses`). It declines the payment when the address is
-unknown or inactive, or when the payment is not in EUR or not in the wallet's
-currency. When the backend does not answer, the authorization fails.
+unknown or inactive, or when the payment is not in the currency of the wallet
+address. When the backend does not answer, the authorization fails.

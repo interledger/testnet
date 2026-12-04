@@ -106,14 +106,16 @@ test('declines an inactive wallet address', async () => {
   assert.deepEqual(await check(input()), declined)
 })
 
-test('declines a currency other than EUR', async () => {
+test('passes a payment in the asset of the account', async () => {
   const check = createBusinessCheck(
     config,
     silent,
     backend(200, { ...alice, assetCode: 'USD' })
   )
 
-  assert.deepEqual(await check(input('$ilp.example/alice', 'USD')), declined)
+  assert.deepEqual(await check(input('$ilp.example/alice', 'USD')), {
+    passed: true
+  })
 })
 
 test('declines an account in another asset', async () => {

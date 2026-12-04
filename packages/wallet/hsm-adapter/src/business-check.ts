@@ -7,7 +7,6 @@ import {
 import type { Logger } from '@interledger/hsm-atalla-transport'
 
 const CARDHOLDER_WALLET_ADDRESS_TAG = 'DFF101'
-const CARD_CURRENCY = 'EUR'
 
 export interface BusinessCheckConfig {
   backendUrl: string
@@ -31,10 +30,6 @@ type Check = (
 const checks: Check[] = [
   (_, walletAddress) =>
     walletAddress.active ? undefined : 'wallet address is not active',
-  ({ amount }) =>
-    amount.assetCode === CARD_CURRENCY
-      ? undefined
-      : `currency ${amount.assetCode} is not supported`,
   ({ amount }, walletAddress) =>
     amount.assetCode === walletAddress.assetCode
       ? undefined
