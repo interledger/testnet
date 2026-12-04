@@ -220,6 +220,23 @@ export class AccountService implements IAccountService {
   }
 
   async getAccountBalance(account: Account): Promise<number> {
+    return Number(await this.getAvailableBalance(account))
+  }
+
+  async hasAvailableBalance(
+    account: Account,
+    value: string,
+    assetScale: number
+  ): Promise<boolean> {
+    const [whole, fraction = ''] = (
+      await this.getAvailableBalance(account)
+    ).split('.')
+    const scale = Math.max(assetScale, fraction.length)
+    const balance = BigInt(whole + fraction.padEnd(scale, '0'))
+    return balance >= BigInt(value) * 10n ** BigInt(scale - assetScale)
+  }
+
+  private async getAvailableBalance(account: Account): Promise<string> {
     const user = await User.query()
       .findById(account.userId)
       .select('gateHubUserId')
@@ -233,19 +250,10 @@ export class AccountService implements IAccountService {
       user.gateHubUserId
     )
 
-    return Number(
+    return (
       balances.find((balance) => balance.vault.asset_code === account.assetCode)
-        ?.available ?? 0
+        ?.available ?? '0'
     )
-  }
-
-  async hasAvailableBalance(
-    account: Account,
-    value: string,
-    assetScale: number
-  ): Promise<boolean> {
-    const balance = await this.getAccountBalance(account)
-    return balance >= Number(value) / 10 ** assetScale
   }
 
   public findAccountById = async (

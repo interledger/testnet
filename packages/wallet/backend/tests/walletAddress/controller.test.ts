@@ -325,7 +325,9 @@ describe('Wallet Address', () => {
       ['equal to the balance', '1000', 2, true],
       ['above the balance', '1001', 2, false],
       ['equal to the balance at a finer scale', '10000', 3, true],
-      ['above the balance at a finer scale', '10001', 3, false]
+      ['above the balance at a finer scale', '10001', 3, false],
+      ['equal to the balance at scale 18', '10000000000000000000', 18, true],
+      ['just above the balance at scale 18', '10000000000000000001', 18, false]
     ])(
       'should answer for an amount %s',
       async (_, value, assetScale, sufficient) => {
@@ -349,6 +351,14 @@ describe('Wallet Address', () => {
 
     it('should return 400 for an amount that is not a whole number', async () => {
       fundsRequest('10.5')
+
+      await respond()
+
+      expect(res.statusCode).toBe(400)
+    })
+
+    it('should return 400 for an amount too large for its scale', async () => {
+      fundsRequest('1'.repeat(18))
 
       await respond()
 
