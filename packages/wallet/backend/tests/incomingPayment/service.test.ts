@@ -181,6 +181,20 @@ describe('Incoming Payment Service', () => {
       expect(createPaymentIntent).not.toHaveBeenCalled()
     })
 
+    it('should create a payment intent for a decimal amount', async () => {
+      createPaymentIntent.mockResolvedValue({
+        id: faker.string.uuid(),
+        openPaymentsUrl: faker.internet.url()
+      })
+      const { walletAddress } = await prepareIncomePaymentDependencies()
+
+      await incopmPaymentService.create(userId, walletAddress.id, 1.13)
+
+      expect(createPaymentIntent).toHaveBeenCalledWith(
+        expect.objectContaining({ incomingAmount: 1130 })
+      )
+    })
+
     it('should return NotFound if the wallet address does not exist', async () => {
       await expect(
         incopmPaymentService.create(userId, faker.string.uuid(), 100)
