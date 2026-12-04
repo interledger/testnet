@@ -72,10 +72,13 @@ async function firstDecline(
   walletAddress: WalletAddress,
   backend: Backend
 ): Promise<Decline | undefined> {
-  for (const check of checks) {
-    const result = await check(input, walletAddress, backend)
-    if (result) return result
-  }
+  const runs = checks.map(async (check) => check(input, walletAddress, backend))
+  return Promise.race([
+    ...runs.map((run) =>
+      run.then((result) => result ?? new Promise<never>(() => {}))
+    ),
+    Promise.all(runs).then(() => undefined)
+  ])
 }
 
 export function createBusinessCheck(
@@ -112,6 +115,11 @@ export function createBusinessCheck(
       ? await get<WalletAddress>('/internal/wallet-addresses', { url }, signal)
       : undefined
 
+    const settled = new AbortController()
+    const checkSignal = signal
+      ? AbortSignal.any([signal, settled.signal])
+      : settled.signal
+
     const backend: Backend = {
       async hasFunds(walletAddress, amount) {
         const funds = await get<{ sufficient: boolean }>(
@@ -122,7 +130,7 @@ export function createBusinessCheck(
             assetCode: amount.assetCode,
             assetScale: String(amount.assetScale)
           },
-          signal
+          checkSignal
         )
         if (!funds) {
           throw new Error('wallet backend does not know the wallet address')
@@ -132,7 +140,9 @@ export function createBusinessCheck(
     }
 
     const result = walletAddress
-      ? await firstDecline(input, walletAddress, backend)
+      ? await firstDecline(input, walletAddress, backend).finally(() =>
+          settled.abort()
+        )
       : decline('wallet address is not known')
 
     if (result) {

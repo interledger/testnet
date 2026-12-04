@@ -102,16 +102,27 @@ test('declines with insufficient funds when the balance is too low', async () =>
   })
 })
 
-test('asks for the balance only when the other checks pass', async () => {
-  const requests: { url: string; init: RequestInit }[] = []
-  const check = createBusinessCheck(
-    config,
-    silent,
-    backend(200, { ...alice, active: false }, requests)
-  )
+test('declines without waiting for the balance, and cancels its request', async () => {
+  let balanceSignal: AbortSignal | undefined
+  const fetchFn = (async (url: string, init: RequestInit) => {
+    if (new URL(url).pathname.endsWith('/funds')) {
+      balanceSignal = init.signal!
+      return new Promise((_, reject) =>
+        balanceSignal!.addEventListener('abort', () =>
+          reject(balanceSignal!.reason)
+        )
+      )
+    }
+    return new Response(
+      JSON.stringify({ success: true, result: { ...alice, active: false } })
+    )
+  }) as Fetch
 
-  assert.deepEqual(await check(input()), declined)
-  assert.equal(requests.length, 1)
+  assert.deepEqual(
+    await createBusinessCheck(config, silent, fetchFn)(input()),
+    declined
+  )
+  assert.equal(balanceSignal?.aborted, true)
 })
 
 test('throws when the balance cannot be read', async () => {
