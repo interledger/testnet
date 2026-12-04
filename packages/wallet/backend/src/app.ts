@@ -397,7 +397,7 @@ export class App {
     )
     router.get(
       '/internal/wallet-addresses/funds',
-      walletAddressController.getInternalFunds
+      walletAddressController.hasAvailableBalance
     )
 
     if (env.ADMIN_NOTIFICATION_SECRET && adminNotificationController) {

@@ -139,7 +139,7 @@ export class WalletAddressController implements IWalletAddressController {
     }
   }
 
-  getInternalFunds = async (
+  hasAvailableBalance = async (
     req: Request,
     res: CustomResponse<{ sufficient: boolean }>,
     next: NextFunction

@@ -282,7 +282,7 @@ describe('Wallet Address', () => {
     })
   })
 
-  describe('Get Internal Wallet Address Funds', () => {
+  describe('Has Available Balance', () => {
     const getWalletBalance = jest.fn()
     const fundsRequest = (value: string, assetScale = 2, assetCode = 'EUR') => {
       req.query = {
@@ -293,7 +293,7 @@ describe('Wallet Address', () => {
       }
     }
     const respond = async () => {
-      await walletAddressController.getInternalFunds(req, res, (err) => {
+      await walletAddressController.hasAvailableBalance(req, res, (err) => {
         next(err)
         errorHandler(err, req, res, next)
       })
