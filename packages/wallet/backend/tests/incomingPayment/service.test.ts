@@ -137,7 +137,7 @@ describe('Incoming Payment Service', () => {
       expect(result).toEqual(openPaymentsUrl)
       expect(createPaymentIntent).toHaveBeenCalledWith({
         walletAddress: walletAddress.url,
-        incomingAmount: 100 * 10 ** mockedListAssets[0].scale,
+        incomingAmount: String(100 * 10 ** mockedListAssets[0].scale),
         expiresAt: undefined,
         metadata: undefined
       })
@@ -163,7 +163,7 @@ describe('Incoming Payment Service', () => {
 
         expect(createPaymentIntent).toHaveBeenCalledWith({
           walletAddress: walletAddress.url,
-          incomingAmount: 100 * 10 ** mockedListAssets[0].scale,
+          incomingAmount: String(100 * 10 ** mockedListAssets[0].scale),
           expiresAt: '2026-01-01T02:00:00.000Z',
           metadata: { description: 'Free Money!' }
         })

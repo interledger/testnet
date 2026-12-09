@@ -83,7 +83,7 @@ export class IncomingPaymentService implements IIncomingPaymentService {
 
     const response = await this.rhyzaAdminClient.createPaymentIntent({
       walletAddress: existingWalletAddress.url,
-      incomingAmount: Number(toBaseUnits(amount, assetScale)),
+      incomingAmount: toBaseUnits(amount, assetScale).toString(),
       expiresAt: expiryDate?.toISOString(),
       metadata: description ? { description } : undefined
     })
