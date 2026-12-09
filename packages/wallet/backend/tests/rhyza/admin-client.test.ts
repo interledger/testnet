@@ -133,7 +133,7 @@ describe('RhyzaAdminClient', () => {
   describe('createPaymentIntent', () => {
     const args = {
       walletAddress: 'https://ilp.test/alice',
-      incomingAmount: 1000,
+      incomingAmount: '1000',
       expiresAt: new Date().toISOString(),
       metadata: { description: 'Free Money!' }
     }

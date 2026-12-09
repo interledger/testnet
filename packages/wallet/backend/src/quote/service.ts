@@ -144,7 +144,7 @@ export class QuoteService implements IQuoteService {
     } else {
       const { id } = await this.rhyzaAdminClient.createPaymentIntent({
         walletAddress: receiverUrl,
-        incomingAmount: params.isReceive ? Number(value) : undefined,
+        incomingAmount: params.isReceive ? value.toString() : undefined,
         expiresAt: params.isReceive
           ? undefined
           : new Date(Date.now() + 1000 * 15).toISOString(),

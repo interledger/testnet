@@ -29,7 +29,7 @@ interface WalletAddressCreateResponse {
 
 export interface CreatePaymentIntentArgs {
   walletAddress: string
-  incomingAmount?: number
+  incomingAmount?: string
   expiresAt?: string
   metadata?: PaymentMetadata
 }
