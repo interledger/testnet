@@ -98,6 +98,7 @@ services:
       PORT: 3002
       PAL_GRPC_URL: pal-api-service:50051
       PAYMENTS_GRPC_URL: payments-api-service:50052
+      AUTH_GRPC_URL: auth-api-service:50054
       OPEN_PAYMENTS_RESOURCE_SERVICE_URL: ${RHYZA_OPEN_PAYMENTS_URL:-https://ilp.testnet.test}
       OPEN_PAYMENTS_AUTH_SERVICE_URL: ${RHYZA_AUTH_URL:-https://auth.testnet.test}
       # Must match ilp-command-handler-service or STREAM credentials won't verify.
@@ -109,6 +110,8 @@ services:
       pal-api-service:
         condition: service_started
       payments-api-service:
+        condition: service_started
+      auth-api-service:
         condition: service_started
     labels:
       - traefik.enable=true
@@ -251,9 +254,8 @@ services:
     environment:
       <<: *rhyza-env
       KAFKA_URL: *kafka-url
-    depends_on:
-      init-kafka:
-        condition: service_completed_successfully
+      MONGODB_URL: *mongodb-url
+    depends_on: *infra-deps
 
   # ----------------------------------------------------------------------- ILP
 
@@ -447,6 +449,7 @@ services:
       ./kafka-topics.sh --bootstrap-server kafka:19092 --create --if-not-exists --topic logs
       ./kafka-topics.sh --bootstrap-server kafka:19092 --create --if-not-exists --partitions ${RHYZA_KAFKA_PARTITIONS:-24} --topic payment-commands
       ./kafka-topics.sh --bootstrap-server kafka:19092 --create --if-not-exists --partitions ${RHYZA_KAFKA_PARTITIONS:-24} --topic payment-domain-events
+      ./kafka-topics.sh --bootstrap-server kafka:19092 --create --if-not-exists --partitions ${RHYZA_KAFKA_PARTITIONS:-24} --topic payment-timer-events
       ./kafka-topics.sh --bootstrap-server kafka:19092 --create --if-not-exists --partitions ${RHYZA_KAFKA_PARTITIONS:-24} --topic asset-domain-events
       ./kafka-topics.sh --bootstrap-server kafka:19092 --create --if-not-exists --partitions ${RHYZA_KAFKA_PARTITIONS:-24} --topic peer-domain-events
       ./kafka-topics.sh --bootstrap-server kafka:19092 --create --if-not-exists --partitions ${RHYZA_KAFKA_PARTITIONS:-24} --topic wallet-address-domain-events
