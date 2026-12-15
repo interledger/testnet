@@ -69,6 +69,14 @@ export const envSchema = z
     OPERATOR_TENANT_ID: z.string().default('tenant'),
     OPEN_PAYMENTS_HOST: z.string().url().default('https://backend:80'),
     RAFIKI_MONEY_FRONTEND_HOST: z.string().default('localhost'),
+    // WebAuthn / Secure Payment Confirmation. The RP ID is the wallet's own
+    // (bare) domain and must not depend on the merchant: payment credentials
+    // can be used by any merchant origin. Defaults are derived in
+    // `@/passkey/config`.
+    WEBAUTHN_RP_ID: z.string().optional(),
+    WEBAUTHN_RP_NAME: z.string().default('Interledger Wallet'),
+    // Comma-separated wallet frontend origins allowed to *register* passkeys.
+    WEBAUTHN_ORIGINS: z.string().optional(),
     SENDGRID_API_KEY: z.string().default('SG.API_KEY'),
     FROM_EMAIL: z.string().default('tech@interledger.org'),
     SEND_EMAIL: z

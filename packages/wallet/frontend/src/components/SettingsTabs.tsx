@@ -13,6 +13,10 @@ const tabs = [
   {
     name: 'Developer Keys',
     href: '/settings/developer-keys'
+  },
+  {
+    name: 'Passkeys',
+    href: '/settings/passkeys'
   }
 ]
 
@@ -23,14 +27,14 @@ export const SettingsTabs = () => {
 
   return (
     <div className="flex w-full flex-col space-y-5 md:max-w-lg">
-      <div className="my-5 flex justify-center space-x-10 p-1 sm:justify-between">
+      <div className="my-5 flex justify-center space-x-4 p-1 sm:justify-between">
         {tabs.map((tab) => (
           <div key={tab.name} className="flex items-center justify-center">
             <Link
               key={tab.name}
               href={tab.href}
               className={cx(
-                'group relative py-2.5 text-center text-lg font-medium leading-5 sm:px-10',
+                'group relative py-2.5 text-center text-lg font-medium leading-5 sm:px-4',
                 pathname === tab.href
                   ? 'bg-green-light dark:bg-purple-dark hover:outline hover:outline-1 hover:outline-black hover:dark:outline-none hover:dark:shadow-glow-button focus:outline focus:outline-1 focus:outline-black focus:dark:outline-none focus:dark:shadow-glow-button'
                   : 'hover:bg-green-light hover:dark:bg-purple-dark hover:outline hover:outline-1 hover:outline-black hover:dark:outline-none hover:dark:shadow-glow-button '

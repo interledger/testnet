@@ -34,6 +34,7 @@ import {
   withSession
 } from './middleware/withSession'
 import { getFrontendOrigins } from '@/utils/hosts'
+import { getWebAuthnConfig } from '@/passkey/config'
 import { rateLimiterEmail, rateLimiterLogin } from './middleware/rateLimit'
 import { QuoteController } from './quote/controller'
 import { QuoteService } from './quote/service'
@@ -131,6 +132,7 @@ export class App {
       cookieTtlSeconds: env.COOKIE_TTL,
       allowedOrigins: getFrontendOrigins(env.RAFIKI_MONEY_FRONTEND_HOST)
     })
+    logger.info('WebAuthn configuration', getWebAuthnConfig(env))
 
     socketService.init(this.server)
   }
@@ -159,6 +161,7 @@ export class App {
     const walletAddressController = this.container.resolve(
       'walletAddressController'
     )
+    const passkeyController = this.container.resolve('passkeyController')
     const walletAddressKeyController = this.container.resolve(
       'walletAddressKeyController'
     )
@@ -241,6 +244,20 @@ export class App {
       isAuth,
       userController.changeCardsVisibility
     )
+
+    // Passkey routes
+    router.post(
+      '/passkeys/registration/options',
+      isAuth,
+      passkeyController.registrationOptions
+    )
+    router.post(
+      '/passkeys/registration/verify',
+      isAuth,
+      passkeyController.registrationVerify
+    )
+    router.get('/passkeys', isAuth, passkeyController.list)
+    router.delete('/passkeys/:id', isAuth, passkeyController.remove)
 
     // Me Endpoint
     router.get('/me', userController.me)

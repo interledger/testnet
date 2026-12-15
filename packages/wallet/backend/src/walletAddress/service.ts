@@ -10,6 +10,7 @@ import { TransactionService } from '@/transaction/service'
 import { Conflict, NotFound } from '@shared/backend'
 import { WalletAddressOP } from '@wallet/shared'
 import { replaceIlpDev } from '@/utils/helpers'
+import type { PasskeyService } from '@/passkey/service'
 
 export interface UpdateWalletAddressArgs {
   userId: string
@@ -79,7 +80,8 @@ export class WalletAddressService implements IWalletAddressService {
     private rhyzaAdminClient: RhyzaAdminClient,
     private env: Env,
     redisClient: RedisClient,
-    private transactionService: TransactionService
+    private transactionService: TransactionService,
+    private passkeyService: PasskeyService
   ) {
     this.cache = new Cache<WalletAddress>(redisClient, 'WalletAddresses')
   }
@@ -156,6 +158,8 @@ export class WalletAddressService implements IWalletAddressService {
         expiry: 60
       })
     }
+
+    await this.passkeyService.syncToWalletAddress(args.userId, walletAddress.id)
 
     return walletAddress
   }

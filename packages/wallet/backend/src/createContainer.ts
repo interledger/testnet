@@ -44,6 +44,8 @@ import {
   createBackendGraphQLClient
 } from '@/config/rafiki'
 import { createRhyzaAdminClient, createRhyzaIdpClient } from '@/config/rhyza'
+import { PasskeyController } from '@/passkey/controller'
+import { PasskeyService } from '@/passkey/service'
 import { WalletAddressKeyController } from '@/walletAddressKeys/controller'
 import { WalletAddressKeyService } from '@/walletAddressKeys/service'
 import { generateKnex } from '@/config/knex'
@@ -87,6 +89,8 @@ export interface Cradle {
   redisClient: RedisClient
   walletAddressService: WalletAddressService
   walletAddressKeyService: WalletAddressKeyService
+  passkeyService: PasskeyService
+  passkeyController: PasskeyController
   transactionService: TransactionService
   incomingPaymentService: IncomingPaymentService
   outgoingPaymentService: OutgoingPaymentService
@@ -156,6 +160,8 @@ export async function createContainer(
       logger
     ),
     walletAddressKeyService: asClass(WalletAddressKeyService).singleton(),
+    passkeyService: asClass(PasskeyService).singleton(),
+    passkeyController: asClass(PasskeyController).singleton(),
     incomingPaymentService: asClass(IncomingPaymentService).singleton(),
     outgoingPaymentService: asClass(OutgoingPaymentService).singleton(),
     rafikiService: asClassSingletonWithLogger(RafikiService, logger),

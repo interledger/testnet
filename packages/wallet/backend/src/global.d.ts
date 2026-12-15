@@ -16,6 +16,7 @@ declare global {
   interface IronSessionData {
     id: string
     user: UserSessionData
+    passkeyChallenge?: { challenge: string; expiresAt: number }
   }
 
   namespace Express {
