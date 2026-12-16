@@ -1,0 +1,20 @@
+{
+  "testEnvironment": "jsdom",
+  "testMatch": ["<rootDir>/src/**/*.test.ts?(x)"],
+  "transform": {
+    "^.+\\.tsx?$": [
+      "ts-jest",
+      {
+        "tsconfig": {
+          "jsx": "react-jsx"
+        },
+        "isolatedModules": true
+      }
+    ]
+  },
+  "moduleNameMapper": {
+    "^@/(.*)$": "<rootDir>/src/$1",
+    "^@wallet/shared$": "<rootDir>/../shared/src"
+  },
+  "setupFilesAfterEnv": ["<rootDir>/jest.setup.ts"]
+}

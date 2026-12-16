@@ -29,7 +29,7 @@ interface WalletAddressCreateResponse {
 
 export interface CreatePaymentIntentArgs {
   walletAddress: string
-  incomingAmount?: number
+  incomingAmount?: string
   expiresAt?: string
   metadata?: PaymentMetadata
 }
@@ -82,6 +82,25 @@ export interface RegisterWalletAddressKeyArgs {
   x: string
   /** Intended use of the key. */
   use?: 'sig'
+}
+
+export interface RegisterWalletAddressPasskeyArgs {
+  /** Base64url credential ID. Also the identifier used to revoke the passkey. */
+  credentialId: string
+  /** Base64url COSE public key. */
+  publicKey: string
+  /** WebAuthn relying party ID the passkey is registered under. */
+  rpId: string
+  transports?: string[]
+}
+
+export interface WalletAddressPasskey {
+  credentialId: string
+  publicKey: string
+  rpId: string
+  transports?: string[]
+  revoked: boolean
+  revokedAt?: string
 }
 
 export interface PaymentIntentAmount {
@@ -213,6 +232,34 @@ export class RhyzaAdminClient {
   ): Promise<void> {
     await this.http.post<void>(
       `/wallet-addresses/${walletAddressId}/keys/${keyId}/revoke`
+    )
+  }
+
+  async registerWalletAddressPasskey(
+    walletAddressId: string,
+    passkey: RegisterWalletAddressPasskeyArgs
+  ): Promise<void> {
+    await this.http.post(
+      `/wallet-addresses/${walletAddressId}/passkeys`,
+      passkey
+    )
+  }
+
+  async listWalletAddressPasskeys(
+    walletAddressId: string
+  ): Promise<WalletAddressPasskey[]> {
+    const response = await this.http.get<{ passkeys: WalletAddressPasskey[] }>(
+      `/wallet-addresses/${walletAddressId}/passkeys`
+    )
+    return response.passkeys
+  }
+
+  async revokeWalletAddressPasskey(
+    walletAddressId: string,
+    credentialId: string
+  ): Promise<void> {
+    await this.http.post<void>(
+      `/wallet-addresses/${walletAddressId}/passkeys/${encodeURIComponent(credentialId)}/revoke`
     )
   }
 

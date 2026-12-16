@@ -82,6 +82,24 @@ nothing, and the applications keep their own default, which is off.
 SERVICE_VERSION is the component's image tag, resolved the way the common
 chart resolves it, so a trace can be read against the build that produced it.
 */}}
+{{/*
+testnet-wallet.webauthnData renders the WEBAUTHN_* keys of the backend
+ConfigMap, each only when its value is set, so an unset one keeps the
+backend's default rather than overriding it with an empty string.
+*/}}
+{{- define "testnet-wallet.webauthnData" -}}
+{{- $webauthn := .Values.config.backend.webauthn | default dict -}}
+{{- with $webauthn.rpId }}
+WEBAUTHN_RP_ID: {{ . | quote }}
+{{- end }}
+{{- with $webauthn.rpName }}
+WEBAUTHN_RP_NAME: {{ . | quote }}
+{{- end }}
+{{- with $webauthn.origins }}
+WEBAUTHN_ORIGINS: {{ . | quote }}
+{{- end }}
+{{- end -}}
+
 {{- define "testnet-wallet.telemetryData" -}}
 {{- $top := index . 0 -}}
 {{- $component := index . 1 -}}

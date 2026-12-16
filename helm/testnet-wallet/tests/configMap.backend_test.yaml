@@ -26,3 +26,50 @@ tests:
       - equal:
           path: data.NODE_ENV
           value: production
+
+  - it: 'leaves the WebAuthn keys out when unset, keeping the backend defaults'
+    asserts:
+      - notExists:
+          path: data.WEBAUTHN_RP_ID
+      - notExists:
+          path: data.WEBAUTHN_RP_NAME
+      - notExists:
+          path: data.WEBAUTHN_ORIGINS
+
+  - it: 'emits each WebAuthn key that is set'
+    set:
+      config:
+        backend:
+          webauthn:
+            rpId: example.com
+            origins: 'https://example.com,https://wallet.example.com:4443'
+    asserts:
+      - equal:
+          path: data.WEBAUTHN_RP_ID
+          value: example.com
+      - equal:
+          path: data.WEBAUTHN_ORIGINS
+          value: 'https://example.com,https://wallet.example.com:4443'
+      - notExists:
+          path: data.WEBAUTHN_RP_NAME
+      - equal:
+          path: data.NODE_ENV
+          value: production
+
+  - it: 'emits the WebAuthn keys alongside the telemetry keys'
+    set:
+      config:
+        telemetry:
+          enabled: true
+        backend:
+          webauthn:
+            rpName: Test Wallet
+      otelCollector:
+        enabled: true
+    asserts:
+      - equal:
+          path: data.WEBAUTHN_RP_NAME
+          value: Test Wallet
+      - equal:
+          path: data.TELEMETRY_ENABLED
+          value: 'true'

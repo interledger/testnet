@@ -10,6 +10,8 @@ import { TransactionService } from '@/transaction/service'
 import { Conflict, NotFound } from '@shared/backend'
 import { WalletAddressOP } from '@wallet/shared'
 import { replaceIlpDev } from '@/utils/helpers'
+import type { PasskeyService } from '@/passkey/service'
+import type { Logger } from 'winston'
 
 export interface UpdateWalletAddressArgs {
   userId: string
@@ -79,7 +81,9 @@ export class WalletAddressService implements IWalletAddressService {
     private rhyzaAdminClient: RhyzaAdminClient,
     private env: Env,
     redisClient: RedisClient,
-    private transactionService: TransactionService
+    private transactionService: TransactionService,
+    private passkeyService: PasskeyService,
+    private logger: Logger
   ) {
     this.cache = new Cache<WalletAddress>(redisClient, 'WalletAddresses')
   }
@@ -96,6 +100,9 @@ export class WalletAddressService implements IWalletAddressService {
     )
     const url = `${openPaymentsIdentifierHost}/${args.walletAddressName}`
     let walletAddress = await WalletAddress.query().findOne({ url })
+    // Whether this call made the address active, so a failed passkey sync
+    // can undo exactly that.
+    let activated = false
 
     if (walletAddress) {
       if (
@@ -110,6 +117,7 @@ export class WalletAddressService implements IWalletAddressService {
         account.userId === args.userId
       ) {
         if (!walletAddress.active) {
+          activated = true
           await this.rhyzaAdminClient
             .activateWalletAddress(walletAddress.id)
             .catch((e) => {
@@ -151,13 +159,42 @@ export class WalletAddressService implements IWalletAddressService {
         id: rhyzaWalletAddress.id,
         isCard: args.isCard
       })
+      activated = true
 
       await this.cache.set(walletAddress.id, walletAddress, {
         expiry: 60
       })
     }
 
+    try {
+      await this.passkeyService.syncToWalletAddress(
+        args.userId,
+        walletAddress.id
+      )
+    } catch (e) {
+      // An active address without the user's passkeys cannot approve
+      // payments. Leave it inactive instead: creating it again reactivates it
+      // and retries the sync.
+      if (activated) await this.deactivateAfterFailedSync(walletAddress.id)
+      throw e
+    }
+
     return walletAddress
+  }
+
+  private async deactivateAfterFailedSync(id: string): Promise<void> {
+    try {
+      await this.rhyzaAdminClient.deactivateWalletAddress(id).catch((e) => {
+        if (!(e instanceof Conflict)) throw e
+      })
+      await WalletAddress.query().findById(id).patch({ active: false })
+      await this.cache.delete(id)
+    } catch (e) {
+      this.logger.error(
+        `Could not deactivate wallet address ${id} after a failed passkey sync`,
+        e
+      )
+    }
   }
 
   async list(userId: string, accountId: string): Promise<WalletAddress[]> {
