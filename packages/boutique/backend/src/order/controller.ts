@@ -3,6 +3,7 @@ import { IOrderService } from './service'
 import { Order } from './model'
 import {
   BadRequest,
+  Conflict,
   Unauthorized,
   Controller,
   InternalServerError,
@@ -187,6 +188,13 @@ export class OrderController implements IOrderController {
       const { spc } = await validate(finishOrderSpcSchema, req.body)
 
       const order = await this.orderService.ensurePendingState(orderId)
+
+      // A duplicate or concurrent submission must neither continue the grant
+      // again nor fail a payment that the first submission may have created.
+      // The order's outcome is settled by `processPendingPayments`.
+      if (!(await this.paymentService.claimContinuation(order.payments))) {
+        throw new Conflict('The payment was already submitted.')
+      }
 
       try {
         await this.openPayments.createOutgoingPaymentWithSpc(order, spc)

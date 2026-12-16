@@ -28,7 +28,9 @@ describe('Order Controller (SPC)', (): void => {
     Pick<IOpenPayments, 'createOutgoingPaymentWithSpc'>
   >
   let orderService: jest.Mocked<Pick<IOrderService, 'ensurePendingState'>>
-  let paymentService: jest.Mocked<Pick<IPaymentService, 'fail'>>
+  let paymentService: jest.Mocked<
+    Pick<IPaymentService, 'fail' | 'claimContinuation'>
+  >
   let controller: OrderController
   let res: { status: jest.Mock; json: jest.Mock }
   let next: jest.Mock
@@ -39,7 +41,10 @@ describe('Order Controller (SPC)', (): void => {
   beforeEach((): void => {
     openPayments = { createOutgoingPaymentWithSpc: jest.fn() }
     orderService = { ensurePendingState: jest.fn().mockResolvedValue(order) }
-    paymentService = { fail: jest.fn() }
+    paymentService = {
+      fail: jest.fn(),
+      claimContinuation: jest.fn().mockResolvedValue(true)
+    }
     const knex = {
       transaction: jest.fn(async (cb: (trx: unknown) => unknown) => cb({}))
     } as unknown as Knex
@@ -102,6 +107,18 @@ describe('Order Controller (SPC)', (): void => {
     await controller.finishSpc(request({ spc: assertion }), res as never, next)
 
     expect(next).toHaveBeenCalledWith(error)
+  })
+
+  it('rejects a duplicate submission without failing the payment', async (): Promise<void> => {
+    paymentService.claimContinuation.mockResolvedValueOnce(false)
+
+    await controller.finishSpc(request({ spc: assertion }), res as never, next)
+
+    expect(openPayments.createOutgoingPaymentWithSpc).not.toHaveBeenCalled()
+    expect(paymentService.fail).not.toHaveBeenCalled()
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({ statusCode: 409 })
+    )
   })
 
   it('rejects a request without an assertion', async (): Promise<void> => {

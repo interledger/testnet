@@ -165,7 +165,7 @@ export class OpenPayments implements IOpenPayments {
       continueToken: outgoingPaymentGrant.continue.access_token.value,
       // An AS that offers SPC does not return a redirect URL.
       interactUrl: outgoingPaymentGrant.interact.redirect ?? '',
-      interactNonce: outgoingPaymentGrant.interact.finish,
+      interactNonce: outgoingPaymentGrant.interact.finish ?? '',
       incomingPaymentUrl: incomingPayment.id,
       clientNonce,
       walletAddress: customerWalletAddress.id
@@ -314,7 +314,7 @@ export class OpenPayments implements IOpenPayments {
       {
         walletAddressUrl: walletAddress.id,
         clientNonce: clientNonce,
-        interactNonce: grant.interact.finish,
+        interactNonce: grant.interact.finish ?? '',
         continueUri,
         continueToken: grant.continue.access_token.value
       },

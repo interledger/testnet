@@ -102,17 +102,20 @@ const OpenPaymentsForm = () => {
       return
     }
 
+    const confirmationUrl = `/checkout/confirmation?orderId=${orderId}&interaction=spc`
     try {
       await finishSpc({ orderId, spc: assertion })
-      resetCart()
-      navigate(`/checkout/confirmation?orderId=${orderId}&interaction=spc`)
-    } catch {
-      setIsConfirming(false)
-      form.setError('root', {
-        message:
-          'Your wallet could not confirm the payment with your passkey. Please try again.'
-      })
+    } catch (err) {
+      // A failed request does not mean the payment failed: the outgoing
+      // payment may exist even if the response was lost. Retrying here would
+      // create a second order, so show the original order's outcome, which
+      // the confirmation page polls for, instead.
+      console.warn('Could not confirm the passkey payment.', err)
+      navigate(confirmationUrl)
+      return
     }
+    resetCart()
+    navigate(confirmationUrl)
   }
 
   const { mutate, isPending } = useCreateOrderMutation({

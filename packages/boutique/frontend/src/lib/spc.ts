@@ -167,6 +167,8 @@ export const runSpc = async (
       response.details as SerializablePublicKeyCredential
     )
   } finally {
-    await response.complete('success').catch(() => {})
+    // The payment is only accepted once the AS verifies the assertion, which
+    // happens after this dialog closes.
+    await response.complete('unknown').catch(() => {})
   }
 }

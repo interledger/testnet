@@ -11,6 +11,7 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { checkoutConfirmationSearchParamsSchema } from '../route-schemas.ts'
 import { Loader } from '@/components/loader.tsx'
 import { OrderStatus, useOrderQuery } from '@/hooks/use-order-query.ts'
+import { resetCart } from '@/lib/stores/cart-store.ts'
 
 function InstantBuy() {
   return (
@@ -41,6 +42,13 @@ function CheckoutConfirmation() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const status = orderResponse?.result.status
+  useEffect(() => {
+    // After an SPC error the cart is kept until the payment is known to have
+    // gone through.
+    if (interaction === 'spc' && status === OrderStatus.COMPLETED) resetCart()
+  }, [interaction, status])
+
   if (!orderResponse) {
     return <Loader />
   }
@@ -55,6 +63,14 @@ function CheckoutConfirmation() {
     if (result === 'grant_rejected') {
       color = ' text-orange-dark dark:text-pink-neon'
       text = 'Payment successfully declined.'
+      variant = 'secondary'
+    }
+
+    // With SPC, a rejected order means the wallet did not accept the passkey
+    // confirmation, so no payment was made.
+    if (interaction === 'spc' && order.status === OrderStatus.REJECTED) {
+      color = ' text-orange-dark dark:text-pink-neon'
+      text = 'Payment was not completed. Please try again.'
       variant = 'secondary'
     }
 
