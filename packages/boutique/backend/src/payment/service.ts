@@ -11,6 +11,7 @@ export interface IPaymentService {
   get: (id: string) => Promise<Payment>
   fail: (payment: Payment, trx?: TransactionOrKnex) => Promise<void>
   complete: (payment: Payment, trx?: TransactionOrKnex) => Promise<void>
+  claimContinuation: (payment: Payment) => Promise<boolean>
   processPendingPayments: () => Promise<string | undefined>
 }
 
@@ -39,6 +40,16 @@ export class PaymentService implements IPaymentService {
       this.updatePaymentStatus(payment.id, PaymentStatus.COMPLETED, trx),
       this.orderService.complete(payment.orderId, trx)
     ])
+  }
+
+  public async claimContinuation(payment: Payment): Promise<boolean> {
+    if (!payment.continueToken) return false
+    const updated = await Payment.query().patch({ continueToken: '' }).where({
+      id: payment.id,
+      status: PaymentStatus.PENDING,
+      continueToken: payment.continueToken
+    })
+    return updated === 1
   }
 
   public async fail(payment: Payment, trx?: TransactionOrKnex): Promise<void> {

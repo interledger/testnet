@@ -7,13 +7,15 @@ export const checkoutConfirmationSearchParamsSchema = z.object({
   result: z.enum(['grant_rejected', 'grant_invalid']).optional(),
   hash: z.string().optional(),
   interact_ref: z.string().uuid().optional(),
-  orderId: z.string().uuid()
+  orderId: z.string().uuid(),
+  interaction: z.enum(['spc']).optional()
 })
 
 export const oneClickConfirmationSearchParamsSchema =
   checkoutConfirmationSearchParamsSchema
     .omit({
-      orderId: true
+      orderId: true,
+      interaction: true
     })
     .extend({
       identifier: z.string().uuid()

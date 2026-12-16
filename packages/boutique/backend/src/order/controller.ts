@@ -3,13 +3,18 @@ import { IOrderService } from './service'
 import { Order } from './model'
 import {
   BadRequest,
+  Conflict,
   Unauthorized,
   Controller,
   InternalServerError,
   toSuccessResponse
 } from '@shared/backend'
 import { Logger } from 'winston'
-import { IOpenPayments, TokenInfo } from '@/open-payments/service'
+import {
+  GrantContinuationError,
+  IOpenPayments,
+  TokenInfo
+} from '@/open-payments/service'
 import { validate } from '@/middleware/validate'
 import { IPaymentService } from '@/payment/service'
 import { Knex } from 'knex'
@@ -18,10 +23,12 @@ import {
   instantBuySchema,
   createOrderSchema,
   finishOrderSchema,
+  finishOrderSpcSchema,
   setupFinishSchema,
   oneClickSetupSchema
 } from '@boutique/shared'
 import { OpenPaymentsClientError } from '@interledger/open-payments'
+import { SpcPaymentParameters } from '@/open-payments/spc'
 
 interface GetParams {
   id?: string
@@ -31,10 +38,18 @@ interface CreateResponse {
   redirectUrl: string
 }
 
+interface CreateOrderResponse {
+  /** Absent when the AS offers SPC instead of a redirect. */
+  redirectUrl?: string
+  orderId: string
+  spc?: SpcPaymentParameters
+}
+
 export interface IOrderController {
   get: Controller<Order>
-  create: Controller<CreateResponse>
+  create: Controller<CreateOrderResponse>
   finish: Controller
+  finishSpc: Controller
   setup: Controller<CreateResponse>
   setupFinish: Controller<TokenInfo>
   instantBuy: Controller
@@ -72,11 +87,11 @@ export class OrderController implements IOrderController {
 
   create = async (
     req: Request,
-    res: TypedResponse<CreateResponse>,
+    res: TypedResponse<CreateOrderResponse>,
     next: NextFunction
   ) => {
     try {
-      const { products, walletAddressUrl } = await validate(
+      const { products, walletAddressUrl, interaction } = await validate(
         createOrderSchema,
         req.body
       )
@@ -91,13 +106,33 @@ export class OrderController implements IOrderController {
 
       const grant = await this.openPayments.preparePayment({
         order,
-        walletAddressUrl
+        walletAddressUrl,
+        interaction
       })
 
       this.logger.debug(JSON.stringify(grant, null, 2))
-      res
-        .status(201)
-        .json(toSuccessResponse({ redirectUrl: grant.interact.redirect }))
+
+      const spc = interaction === 'spc' ? grant.interact.spc : undefined
+      const redirectUrl = grant.interact.redirect
+      if (interaction === 'spc' && !spc) {
+        this.logger.info(
+          `AS did not offer SPC for order ${order.id}; falling back to redirect.`
+        )
+      }
+      if (!spc && !redirectUrl) {
+        this.logger.error(
+          `AS returned neither SPC parameters nor a redirect for order ${order.id}.`
+        )
+        throw new InternalServerError()
+      }
+
+      res.status(201).json(
+        toSuccessResponse({
+          orderId: order.id,
+          ...(redirectUrl ? { redirectUrl } : {}),
+          ...(spc ? { spc } : {})
+        })
+      )
     } catch (err) {
       next(err)
     }
@@ -136,6 +171,51 @@ export class OrderController implements IOrderController {
         walletAddressUrl: order.payments.walletAddress
       })
       await this.openPayments.createOutgoingPayment(order, interactRef)
+
+      res.status(200).json({ success: true, message: 'SUCCESS' })
+    } catch (err) {
+      next(err)
+    }
+  }
+
+  finishSpc = async (req: Request, res: TypedResponse, next: NextFunction) => {
+    try {
+      const orderId = req.params.id
+      if (!orderId) {
+        throw new BadRequest('Order ID was not provided.')
+      }
+
+      const { spc } = await validate(finishOrderSpcSchema, req.body)
+
+      const order = await this.orderService.ensurePendingState(orderId)
+
+      // A duplicate or concurrent submission must neither continue the grant
+      // again nor fail a payment that the first submission may have created.
+      // The order's outcome is settled by `processPendingPayments`.
+      if (!(await this.paymentService.claimContinuation(order.payments))) {
+        throw new Conflict('The payment was already submitted.')
+      }
+
+      try {
+        await this.openPayments.createOutgoingPaymentWithSpc(order, spc)
+      } catch (err) {
+        // Only a rejected continuation guarantees that no outgoing payment
+        // exists. For any later error the payment may have been created, so
+        // it stays pending and `processPendingPayments` settles it.
+        if (err instanceof GrantContinuationError) {
+          try {
+            await this.knex.transaction(async (trx) => {
+              await this.paymentService.fail(order.payments, trx)
+            })
+          } catch (failErr) {
+            this.logger.error(
+              `Could not mark payment for order ${order.id} as failed.`,
+              failErr
+            )
+          }
+        }
+        throw err
+      }
 
       res.status(200).json({ success: true, message: 'SUCCESS' })
     } catch (err) {
