@@ -180,6 +180,19 @@ config:
         secretKeyRef:
           key: 'rafiki.adminApiSecret'
 
+    # Passkeys (WebAuthn)
+    webauthn:
+      # WEBAUTHN_RP_ID: the domain passkeys are bound to. Empty means the host
+      # of hosts.frontend. Changing it orphans every registered passkey.
+      rpId: ''
+      # WEBAUTHN_RP_NAME: the name the browser shows. Empty means
+      # 'Interledger Wallet'.
+      rpName: ''
+      # WEBAUTHN_ORIGINS: comma-separated origins passkeys may be registered
+      # from. Empty means the origins of hosts.frontend. The backend also
+      # accepts API calls (CORS) from these origins.
+      origins: ''
+
   # ---------------------------------------------------------------------------
   # OpenTelemetry
   # ---------------------------------------------------------------------------

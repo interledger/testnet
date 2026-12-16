@@ -94,6 +94,15 @@ export interface RegisterWalletAddressPasskeyArgs {
   transports?: string[]
 }
 
+export interface WalletAddressPasskey {
+  credentialId: string
+  publicKey: string
+  rpId: string
+  transports?: string[]
+  revoked: boolean
+  revokedAt?: string
+}
+
 export interface PaymentIntentAmount {
   value: string
   assetCode: string
@@ -234,6 +243,15 @@ export class RhyzaAdminClient {
       `/wallet-addresses/${walletAddressId}/passkeys`,
       passkey
     )
+  }
+
+  async listWalletAddressPasskeys(
+    walletAddressId: string
+  ): Promise<WalletAddressPasskey[]> {
+    const response = await this.http.get<{ passkeys: WalletAddressPasskey[] }>(
+      `/wallet-addresses/${walletAddressId}/passkeys`
+    )
+    return response.passkeys
   }
 
   async revokeWalletAddressPasskey(

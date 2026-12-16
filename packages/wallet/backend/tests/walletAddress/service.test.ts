@@ -482,4 +482,81 @@ describe('Wallet Address Service', () => {
       ).rejects.toThrowError(NotFound)
     })
   })
+
+  describe('Passkey sync failure', () => {
+    let syncSpy: jest.SpyInstance
+    const rhyza = () =>
+      Reflect.get(waService, 'rhyzaAdminClient') as {
+        deactivateWalletAddress: jest.Mock
+      }
+
+    beforeEach(() => {
+      syncSpy = jest
+        .spyOn(Reflect.get(waService, 'passkeyService'), 'syncToWalletAddress')
+        .mockRejectedValue(new Error('rhyza down'))
+      rhyza().deactivateWalletAddress.mockClear()
+    })
+
+    afterEach(() => syncSpy.mockRestore())
+
+    it('leaves a new wallet address inactive', async () => {
+      const { account } = await prepareWADependencies('existing')
+
+      await expect(
+        waService.create({
+          userId,
+          accountId: account.id,
+          walletAddressName: 'new-wallet',
+          publicName: 'New Wallet'
+        })
+      ).rejects.toThrow('rhyza down')
+
+      const created = await WalletAddress.query().findOne({
+        url: `${serviceEnv.OPEN_PAYMENTS_HOST}/new-wallet`
+      })
+      expect(created?.active).toBe(false)
+      expect(rhyza().deactivateWalletAddress).toHaveBeenCalledWith(created?.id)
+    })
+
+    it('leaves a reactivated wallet address inactive', async () => {
+      const { account, walletAddress } =
+        await prepareWADependencies('my-wallet')
+      await WalletAddress.query()
+        .findById(walletAddress.id)
+        .patch({ active: false })
+
+      await expect(
+        waService.create({
+          userId,
+          accountId: account.id,
+          walletAddressName: 'my-wallet',
+          publicName: 'My Wallet'
+        })
+      ).rejects.toThrow('rhyza down')
+
+      const after = await WalletAddress.query().findById(walletAddress.id)
+      expect(after?.active).toBe(false)
+      expect(rhyza().deactivateWalletAddress).toHaveBeenCalledWith(
+        walletAddress.id
+      )
+    })
+
+    it('does not deactivate an address that was already active', async () => {
+      const { account, walletAddress } =
+        await prepareWADependencies('my-wallet')
+
+      await expect(
+        waService.create({
+          userId,
+          accountId: account.id,
+          walletAddressName: 'my-wallet',
+          publicName: 'My Wallet'
+        })
+      ).rejects.toThrow('rhyza down')
+
+      const after = await WalletAddress.query().findById(walletAddress.id)
+      expect(after?.active).toBe(true)
+      expect(rhyza().deactivateWalletAddress).not.toHaveBeenCalled()
+    })
+  })
 })

@@ -6,7 +6,7 @@ import type {
 } from '@simplewebauthn/server'
 import type { PasskeyResponse } from '@wallet/shared/src'
 import { validate } from '@/shared/validate'
-import { REGISTRATION_TIMEOUT_MS, type PasskeyService } from './service'
+import type { PasskeyService } from './service'
 import type { Passkey } from './model'
 import { removePasskeySchema, verifyRegistrationSchema } from './validation'
 
@@ -36,11 +36,6 @@ export class PasskeyController implements IPasskeyController {
       const options = await this.passkeyService.generateRegistrationOptions(
         req.session.user.id
       )
-      req.session.passkeyChallenge = {
-        challenge: options.challenge,
-        expiresAt: Date.now() + REGISTRATION_TIMEOUT_MS
-      }
-      await req.session.save()
 
       res.status(200).json(toSuccessResponse(options))
     } catch (e) {
@@ -58,20 +53,10 @@ export class PasskeyController implements IPasskeyController {
         body: { nickname, response }
       } = await validate(verifyRegistrationSchema, req)
 
-      const pending = req.session.passkeyChallenge
-      // A challenge is single use, whether or not verification succeeds.
-      delete req.session.passkeyChallenge
-      await req.session.save()
-      const expectedChallenge =
-        pending && pending.expiresAt > Date.now()
-          ? pending.challenge
-          : undefined
-
       const passkey = await this.passkeyService.verifyRegistration({
         userId: req.session.user.id,
         nickname,
-        response: response as RegistrationResponseJSON,
-        expectedChallenge
+        response: response as RegistrationResponseJSON
       })
 
       res

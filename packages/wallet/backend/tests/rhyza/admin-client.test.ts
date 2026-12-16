@@ -130,6 +130,30 @@ describe('RhyzaAdminClient', () => {
     })
   })
 
+  describe('listWalletAddressPasskeys', () => {
+    it('GETs the passkeys of a wallet address, revoked ones included', async () => {
+      const passkeys = [
+        {
+          credentialId: 'cred-1',
+          publicKey: 'pk',
+          rpId: 'wallet.test',
+          revoked: true,
+          revokedAt: '2026-12-01T00:00:00.000Z'
+        }
+      ]
+      adapter.mockImplementationOnce(respond(200, { passkeys }))
+
+      await expect(client.listWalletAddressPasskeys('wa-1')).resolves.toEqual(
+        passkeys
+      )
+      const request = lastRequest(adapter)
+      expect(request.method).toBe('GET')
+      expect(request.url).toBe(
+        'http://admin.test/wallet-addresses/wa-1/passkeys'
+      )
+    })
+  })
+
   describe('createPaymentIntent', () => {
     const args = {
       walletAddress: 'https://ilp.test/alice',

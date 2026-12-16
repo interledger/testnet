@@ -78,50 +78,28 @@ describe('PasskeyController', () => {
     await controller.registrationVerify(req, res, next)
   }
 
-  it('stores the issued challenge in the session', async () => {
+  it('keeps the issued challenge out of the cookie session', async () => {
     await controller.registrationOptions(req, res, next)
 
     expect(res.statusCode).toBe(200)
-    expect(req.session.passkeyChallenge?.challenge).toBe(
+    expect(res._getJSONData().result.challenge).toEqual(expect.any(String))
+    // A cookie can be replayed, so it must not carry the challenge.
+    expect(JSON.stringify(req.session)).not.toContain(
       res._getJSONData().result.challenge
     )
-    expect(req.session.passkeyChallenge?.expiresAt).toBeGreaterThan(Date.now())
   })
 
-  it('passes the challenge once and clears it', async () => {
+  it('passes the response to the service with the session user', async () => {
     const spy = jest
       .spyOn(service, 'verifyRegistration')
       .mockRejectedValue(new Error('stop'))
-    req.session.passkeyChallenge = {
-      challenge: 'abc',
-      expiresAt: Date.now() + 60_000
-    }
 
     await verify()
-    expect(spy).toHaveBeenLastCalledWith(
-      expect.objectContaining({ expectedChallenge: 'abc' })
-    )
-    expect(req.session.passkeyChallenge).toBeUndefined()
-
-    await verify()
-    expect(spy).toHaveBeenLastCalledWith(
-      expect.objectContaining({ expectedChallenge: undefined })
-    )
-  })
-
-  it('drops an expired challenge', async () => {
-    const spy = jest
-      .spyOn(service, 'verifyRegistration')
-      .mockRejectedValue(new Error('stop'))
-    req.session.passkeyChallenge = {
-      challenge: 'abc',
-      expiresAt: Date.now() - 1
-    }
-
-    await verify()
-    expect(spy).toHaveBeenCalledWith(
-      expect.objectContaining({ expectedChallenge: undefined })
-    )
-    expect(req.session.passkeyChallenge).toBeUndefined()
+    expect(spy).toHaveBeenCalledWith({
+      userId: req.session.user.id,
+      nickname: body.nickname,
+      response: body.response
+    })
+    expect(next).toHaveBeenCalledWith(new Error('stop'))
   })
 })

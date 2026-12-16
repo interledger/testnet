@@ -33,3 +33,17 @@ export const getWebAuthnConfig = (
         .filter(Boolean)
     : getFrontendOrigins(env.RAFIKI_MONEY_FRONTEND_HOST)
 })
+
+/**
+ * Origins the HTTP API accepts credentialed requests from: the frontend
+ * origins, plus any extra origin passkeys may be registered from
+ * (WEBAUTHN_ORIGINS), as registration calls this API from that origin.
+ */
+export const getCorsOrigins = (
+  env: Parameters<typeof getWebAuthnConfig>[0]
+): string[] => [
+  ...new Set([
+    ...getFrontendOrigins(env.RAFIKI_MONEY_FRONTEND_HOST),
+    ...getWebAuthnConfig(env).origins
+  ])
+]
