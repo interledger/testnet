@@ -4,3 +4,5 @@ export interface PasskeyResponse {
   transports: string[]
   createdAt: string | Date
 }
+
+export const PASSKEY_NOT_STORED = 'not_stored'

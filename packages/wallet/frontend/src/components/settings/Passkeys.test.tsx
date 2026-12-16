@@ -1,6 +1,6 @@
 import { isValidElement, type ReactElement } from 'react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import type { PasskeyResponse } from '@wallet/shared'
+import { PASSKEY_NOT_STORED, type PasskeyResponse } from '@wallet/shared'
 import { DialogContext, dialogInitialState } from '@/lib/context/dialog'
 import { passkeyService } from '@/lib/api/passkey'
 import {
@@ -142,12 +142,13 @@ describe('Passkeys', () => {
     expect(replace).toHaveBeenCalledWith('/settings/passkeys')
   })
 
-  it('removes the passkey from the device when the server rejects it', async () => {
+  it('removes the passkey from the device when the server kept nothing', async () => {
     createMock.mockResolvedValue(credential)
     jest.spyOn(passkeyService, 'verifyRegistration').mockResolvedValue({
       success: false,
-      message: 'Passkey registration could not be verified.'
-    })
+      message: 'Passkey registration could not be verified.',
+      errors: { credential: PASSKEY_NOT_STORED }
+    } as never)
     await renderPasskeys()
 
     await submit()
@@ -157,6 +158,24 @@ describe('Passkeys', () => {
       'Passkey registration could not be verified.'
     )
     expect(discardMock).toHaveBeenCalledWith('wallet.example', 'cred-1')
+  })
+
+  it.each([
+    ['a failure that may have left it registered', undefined],
+    ['a duplicate', { nickname: 'taken' }]
+  ])('keeps the passkey on the device after %s', async (_, errors) => {
+    createMock.mockResolvedValue(credential)
+    jest.spyOn(passkeyService, 'verifyRegistration').mockResolvedValue({
+      success: false,
+      message: 'We could not register your passkey.',
+      errors
+    } as never)
+    await renderPasskeys()
+
+    await submit()
+
+    await waitFor(() => expect(lastDialog()?.type).toBe(ErrorDialog))
+    expect(discardMock).not.toHaveBeenCalled()
   })
 
   it('shows the error when registration cannot start', async () => {

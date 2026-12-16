@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
-import type { PasskeyResponse } from '@wallet/shared'
+import { PASSKEY_NOT_STORED, type PasskeyResponse } from '@wallet/shared'
 import {
   Disclosure,
   DisclosureButton,
@@ -70,8 +70,11 @@ export const Passkeys = ({ passkeys }: PasskeysProps) => {
       response: credential
     })
     if (!response.success) {
-      // The wallet did not store it: remove it from the device too.
-      if (options.result.rp.id) {
+      // Remove it from the device only if the wallet confirms it kept nothing.
+      // Any other failure, a timeout included, may leave it registered, and
+      // the device must keep it so the user can still use or remove it.
+      const errors = response.errors as Record<string, string> | undefined
+      if (errors?.credential === PASSKEY_NOT_STORED && options.result.rp.id) {
         await discardPasskey(options.result.rp.id, credential.id)
       }
       showError(response.message)

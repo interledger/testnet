@@ -1,7 +1,8 @@
 {{/*
-The override adds the TELEMETRY_* and SERVICE_* keys to the ConfigMap the
-contentMap builds when config.telemetry.enabled is true. See
-testnet-wallet.telemetryData.
+The override adds keys to the ConfigMap the contentMap builds: the TELEMETRY_*
+and SERVICE_* keys when config.telemetry.enabled is true (see
+testnet-wallet.telemetryData), and each WEBAUTHN_* key that is set (see
+testnet-wallet.webauthnData).
 
 common.utils.merge merges maps deeply, so these keys join the contentMap's
 `data` rather than replacing it.
@@ -9,10 +10,14 @@ common.utils.merge merges maps deeply, so these keys join the contentMap's
 {{- define "testnet-wallet.backend.ConfigMap" -}}
 {{- $top := first . }}
 {{- $telemetry := include "testnet-wallet.telemetryData" (list $top "backend") }}
-{{- if $telemetry }}
+{{- $webauthn := include "testnet-wallet.webauthnData" $top | trim }}
+{{- if or $telemetry $webauthn }}
 data:
 {{- end }}
 {{- with $telemetry }}
+  {{- . | nindent 2 }}
+{{- end }}
+{{- with $webauthn }}
   {{- . | nindent 2 }}
 {{- end }}
 {{- end }}

@@ -33,8 +33,7 @@ import {
   warnOnUnusableCookieDomain,
   withSession
 } from './middleware/withSession'
-import { getFrontendOrigins } from '@/utils/hosts'
-import { getWebAuthnConfig } from '@/passkey/config'
+import { getCorsOrigins, getWebAuthnConfig } from '@/passkey/config'
 import { rateLimiterEmail, rateLimiterLogin } from './middleware/rateLimit'
 import { QuoteController } from './quote/controller'
 import { QuoteService } from './quote/service'
@@ -130,7 +129,7 @@ export class App {
       cookieSecure: env.NODE_ENV === 'production',
       cookieSameSite: env.NODE_ENV === 'production' ? 'none' : 'lax',
       cookieTtlSeconds: env.COOKIE_TTL,
-      allowedOrigins: getFrontendOrigins(env.RAFIKI_MONEY_FRONTEND_HOST)
+      allowedOrigins: getCorsOrigins(env)
     })
     logger.info('WebAuthn configuration', getWebAuthnConfig(env))
 
@@ -196,7 +195,7 @@ export class App {
 
     app.use(
       cors({
-        origin: getFrontendOrigins(env.RAFIKI_MONEY_FRONTEND_HOST),
+        origin: getCorsOrigins(env),
         credentials: true
       })
     )
