@@ -30,6 +30,10 @@ export interface SpcPaymentParameters {
 
 export type SpcAssertion = z.infer<typeof spcAssertionSchema>
 
-export type PendingGrantWithSpc = PendingGrant & {
-  interact: PendingGrant['interact'] & { spc?: SpcPaymentParameters }
+// An AS that offers SPC returns `spc` instead of `redirect`.
+export type PendingGrantWithSpc = Omit<PendingGrant, 'interact'> & {
+  interact: Omit<PendingGrant['interact'], 'redirect'> & {
+    redirect?: string
+    spc?: SpcPaymentParameters
+  }
 }

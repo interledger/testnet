@@ -21,6 +21,17 @@ import { replaceHost } from '@/shared/utils'
 import { BadRequest, InternalServerError } from '@shared/backend'
 import { InteractionMethod, PendingGrantWithSpc, SpcAssertion } from './spc'
 
+/**
+ * Thrown when the AS does not accept a grant continuation. No outgoing
+ * payment exists yet, so the payment can safely be marked as failed.
+ */
+export class GrantContinuationError extends InternalServerError {
+  constructor() {
+    super()
+    Object.setPrototypeOf(this, GrantContinuationError.prototype)
+  }
+}
+
 interface PreparePaymentParams {
   order: Order
   walletAddressUrl: string
@@ -152,7 +163,8 @@ export class OpenPayments implements IOpenPayments {
       quoteId: quote.id,
       continueUri,
       continueToken: outgoingPaymentGrant.continue.access_token.value,
-      interactUrl: outgoingPaymentGrant.interact.redirect,
+      // An AS that offers SPC does not return a redirect URL.
+      interactUrl: outgoingPaymentGrant.interact.redirect ?? '',
       interactNonce: outgoingPaymentGrant.interact.finish,
       incomingPaymentUrl: incomingPayment.id,
       clientNonce,
@@ -180,41 +192,41 @@ export class OpenPayments implements IOpenPayments {
     order: Order,
     approval: Pick<ContinueGrantParams, 'interactRef' | 'spc'>
   ): Promise<void> {
-    try {
-      const continuation = await this.continueGrant({
-        accessToken: order.payments.continueToken,
-        url: order.payments.continueUri,
-        ...approval
-      })
+    const continuation = await this.continueGrant({
+      accessToken: order.payments.continueToken,
+      url: order.payments.continueUri,
+      ...approval
+    }).catch(() => {
+      throw new GrantContinuationError()
+    })
 
-      const customerWalletAddress = await this.getWalletAddress(
-        order.payments.walletAddress
-      )
-      await this.opClient.outgoingPayment
-        .create(
-          {
-            url: customerWalletAddress.resourceServer,
-            accessToken: continuation.accessToken
-          },
-          {
-            walletAddress: order.payments.walletAddress,
-            quoteId: order.payments.quoteId,
-            metadata: {
-              description: 'Purchase at Test Boutique',
-              orderRef: order.id,
-              type: 'regular'
-            }
-          }
-        )
-        .catch(() => {
-          this.logger.error(
-            `Error while creating outgoing payment for order ${order.id}.`
-          )
-          throw new InternalServerError()
-        })
-    } catch {
+    const customerWalletAddress = await this.getWalletAddress(
+      order.payments.walletAddress
+    ).catch(() => {
       throw new InternalServerError()
-    }
+    })
+    await this.opClient.outgoingPayment
+      .create(
+        {
+          url: customerWalletAddress.resourceServer,
+          accessToken: continuation.accessToken
+        },
+        {
+          walletAddress: order.payments.walletAddress,
+          quoteId: order.payments.quoteId,
+          metadata: {
+            description: 'Purchase at Test Boutique',
+            orderRef: order.id,
+            type: 'regular'
+          }
+        }
+      )
+      .catch(() => {
+        this.logger.error(
+          `Error while creating outgoing payment for order ${order.id}.`
+        )
+        throw new InternalServerError()
+      })
   }
 
   public async verifyHash({
@@ -308,6 +320,11 @@ export class OpenPayments implements IOpenPayments {
       },
       6000 * 10 * 5
     )
+
+    if (!grant.interact.redirect) {
+      this.logger.error('Expected a redirect interaction for one click setup.')
+      throw new InternalServerError()
+    }
 
     return grant.interact.redirect
   }

@@ -3,7 +3,7 @@ import { env } from '@/config/env'
 import { createApp, TestApp } from '@/tests/app'
 import { AwilixContainer } from 'awilix'
 import { AuthenticatedClient } from '@interledger/open-payments'
-import { OpenPayments } from '@/open-payments/service'
+import { GrantContinuationError, OpenPayments } from '@/open-payments/service'
 import { TokenCache } from '@/cache/token'
 import { OneClickCache } from '@/cache/one-click'
 import { generateLogger } from '@/config/logger'
@@ -141,9 +141,11 @@ describe('OpenPayments service (SPC)', (): void => {
         args.interact
           ? {
               interact: {
-                redirect: 'https://auth.example.com/interact/123',
-                finish: 'interact-nonce',
-                ...(spc ? { spc } : {})
+                // An AS that offers SPC does not return a redirect.
+                ...(spc
+                  ? { spc }
+                  : { redirect: 'https://auth.example.com/interact/123' }),
+                finish: 'interact-nonce'
               },
               continue: {
                 access_token: { value: 'continue-token' },
@@ -209,7 +211,9 @@ describe('OpenPayments service (SPC)', (): void => {
       ])
 
       const payment = await Payment.query().findOne({ orderId: order.id })
+      expect(grant.interact.redirect).toBeUndefined()
       expect(payment).toMatchObject({
+        interactUrl: '',
         interactNonce: 'interact-nonce',
         continueToken: 'continue-token'
       })
@@ -300,8 +304,17 @@ describe('OpenPayments service (SPC)', (): void => {
       opClient.grant.continue.mockRejectedValueOnce(new Error('rejected'))
       await expect(
         openPayments.createOutgoingPaymentWithSpc(order, assertion)
-      ).rejects.toThrow()
+      ).rejects.toBeInstanceOf(GrantContinuationError)
       expect(opClient.outgoingPayment.create).not.toHaveBeenCalled()
+    })
+
+    it('does not report a continuation error if creating the outgoing payment fails', async (): Promise<void> => {
+      opClient.outgoingPayment.create.mockRejectedValueOnce(
+        new Error('timeout')
+      )
+      const result = openPayments.createOutgoingPaymentWithSpc(order, assertion)
+      await expect(result).rejects.toThrow()
+      await expect(result).rejects.not.toBeInstanceOf(GrantContinuationError)
     })
   })
 })

@@ -71,7 +71,15 @@ const OpenPaymentsForm = () => {
     schema: createOrderSchema
   })
 
-  const redirectToWallet = (redirectUrl: string) => {
+  const redirectToWallet = (redirectUrl?: string) => {
+    if (!redirectUrl) {
+      setIsConfirming(false)
+      form.setError('root', {
+        message:
+          'Your wallet only supports passkey payments, which this browser cannot complete.'
+      })
+      return
+    }
     setIsLeaving(true)
     resetCart()
     window.location.href = redirectUrl
@@ -82,7 +90,7 @@ const OpenPaymentsForm = () => {
   const confirmWithPasskey = async (
     orderId: string,
     spc: SpcPaymentParameters,
-    redirectUrl: string
+    redirectUrl?: string
   ) => {
     setIsConfirming(true)
     let assertion: SpcAssertion

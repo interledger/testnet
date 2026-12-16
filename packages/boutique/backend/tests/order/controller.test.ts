@@ -2,7 +2,7 @@ import { Request } from 'express'
 import { Knex } from 'knex'
 import { Logger } from 'winston'
 import { OrderController } from '@/order/controller'
-import { IOpenPayments } from '@/open-payments/service'
+import { GrantContinuationError, IOpenPayments } from '@/open-payments/service'
 import { IOrderService } from '@/order/service'
 import { IPaymentService } from '@/payment/service'
 import { OneClickCache } from '@/cache/one-click'
@@ -74,7 +74,7 @@ describe('Order Controller (SPC)', (): void => {
   })
 
   it('fails the payment if the AS rejects the assertion', async (): Promise<void> => {
-    const error = new Error('invalid_interaction')
+    const error = new GrantContinuationError()
     openPayments.createOutgoingPaymentWithSpc.mockRejectedValueOnce(error)
 
     await controller.finishSpc(request({ spc: assertion }), res as never, next)
@@ -82,6 +82,26 @@ describe('Order Controller (SPC)', (): void => {
     expect(paymentService.fail).toHaveBeenCalledWith(order.payments, {})
     expect(next).toHaveBeenCalledWith(error)
     expect(res.status).not.toHaveBeenCalled()
+  })
+
+  it('keeps the payment pending if creating the outgoing payment fails', async (): Promise<void> => {
+    const error = new Error('timeout')
+    openPayments.createOutgoingPaymentWithSpc.mockRejectedValueOnce(error)
+
+    await controller.finishSpc(request({ spc: assertion }), res as never, next)
+
+    expect(paymentService.fail).not.toHaveBeenCalled()
+    expect(next).toHaveBeenCalledWith(error)
+  })
+
+  it('reports the original error if failing the payment throws', async (): Promise<void> => {
+    const error = new GrantContinuationError()
+    openPayments.createOutgoingPaymentWithSpc.mockRejectedValueOnce(error)
+    paymentService.fail.mockRejectedValueOnce(new Error('db down'))
+
+    await controller.finishSpc(request({ spc: assertion }), res as never, next)
+
+    expect(next).toHaveBeenCalledWith(error)
   })
 
   it('rejects a request without an assertion', async (): Promise<void> => {

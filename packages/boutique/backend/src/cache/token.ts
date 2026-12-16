@@ -13,6 +13,8 @@ import { InMemoryCache, InternalServerError } from '@shared/backend'
 export class TokenCache extends InMemoryCache<string> {
   private walletAddress!: WalletAddress
   private manageUrl!: string
+  private grantContinuation?: Grant['continue']
+  private pendingRefresh?: Promise<string>
 
   constructor(
     private env: Env,
@@ -29,25 +31,40 @@ export class TokenCache extends InMemoryCache<string> {
     // An expired token is replaced with a new grant rather than rotated:
     // Rhyza refuses to rotate expired access tokens.
     if (!cached || (cached.expires !== null && cached.expires < now)) {
-      return await this.requestNewToken()
+      return await this.refresh(() => this.requestNewToken())
     }
 
     if (cached.expires !== null && cached.createdAt !== undefined) {
       const halfway = cached.createdAt + (cached.expires - cached.createdAt) / 2
       if (now >= halfway) {
-        try {
-          const rotatedToken = await this.rotateToken(cached.data)
-          return rotatedToken.access_token.value
-        } catch (err) {
-          this.logger.warn(
-            `Could not rotate access token, requesting a new grant: ${err}`
-          )
-          return await this.requestNewToken()
-        }
+        return await this.refresh(async () => {
+          try {
+            const rotatedToken = await this.rotateToken(cached.data)
+            return rotatedToken.access_token.value
+          } catch (err) {
+            this.logger.warn(
+              `Could not rotate access token, requesting a new grant: ${err}`
+            )
+            return await this.requestNewToken()
+          }
+        })
       }
     }
 
     return cached.data
+  }
+
+  /**
+   * Shares one refresh between concurrent callers, so that they do not each
+   * request (and leak) a grant or rotate a token another caller just rotated.
+   */
+  private refresh(fn: () => Promise<string>): Promise<string> {
+    if (!this.pendingRefresh) {
+      this.pendingRefresh = fn().finally(() => {
+        this.pendingRefresh = undefined
+      })
+    }
+    return this.pendingRefresh
   }
 
   private async requestNewToken(): Promise<string> {
@@ -60,7 +77,31 @@ export class TokenCache extends InMemoryCache<string> {
       throw new InternalServerError()
     }
     this.cacheToken({ access_token: grant.access_token })
+
+    const previousGrant = this.grantContinuation
+    this.grantContinuation = grant.continue
+    if (previousGrant) {
+      await this.revokeGrant(previousGrant)
+    }
+
     return grant.access_token.value
+  }
+
+  private async revokeGrant(grant: Grant['continue']): Promise<void> {
+    let url = grant.uri
+    if (this.env.NODE_ENV === 'development') {
+      url = replaceHost(url)
+    }
+    try {
+      await this.opClient.grant.cancel({
+        url,
+        accessToken: grant.access_token.value
+      })
+    } catch (err) {
+      this.logger.warn(
+        `Could not revoke the previous incoming payment grant: ${err}`
+      )
+    }
   }
 
   private async rotateToken(token: string): Promise<AccessToken> {

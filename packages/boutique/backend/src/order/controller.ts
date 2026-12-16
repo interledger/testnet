@@ -9,7 +9,11 @@ import {
   toSuccessResponse
 } from '@shared/backend'
 import { Logger } from 'winston'
-import { IOpenPayments, TokenInfo } from '@/open-payments/service'
+import {
+  GrantContinuationError,
+  IOpenPayments,
+  TokenInfo
+} from '@/open-payments/service'
 import { validate } from '@/middleware/validate'
 import { IPaymentService } from '@/payment/service'
 import { Knex } from 'knex'
@@ -33,7 +37,9 @@ interface CreateResponse {
   redirectUrl: string
 }
 
-interface CreateOrderResponse extends CreateResponse {
+interface CreateOrderResponse {
+  /** Absent when the AS offers SPC instead of a redirect. */
+  redirectUrl?: string
   orderId: string
   spc?: SpcPaymentParameters
 }
@@ -106,16 +112,23 @@ export class OrderController implements IOrderController {
       this.logger.debug(JSON.stringify(grant, null, 2))
 
       const spc = interaction === 'spc' ? grant.interact.spc : undefined
+      const redirectUrl = grant.interact.redirect
       if (interaction === 'spc' && !spc) {
         this.logger.info(
           `AS did not offer SPC for order ${order.id}; falling back to redirect.`
         )
       }
+      if (!spc && !redirectUrl) {
+        this.logger.error(
+          `AS returned neither SPC parameters nor a redirect for order ${order.id}.`
+        )
+        throw new InternalServerError()
+      }
 
       res.status(201).json(
         toSuccessResponse({
-          redirectUrl: grant.interact.redirect,
           orderId: order.id,
+          ...(redirectUrl ? { redirectUrl } : {}),
           ...(spc ? { spc } : {})
         })
       )
@@ -178,9 +191,21 @@ export class OrderController implements IOrderController {
       try {
         await this.openPayments.createOutgoingPaymentWithSpc(order, spc)
       } catch (err) {
-        await this.knex.transaction(async (trx) => {
-          await this.paymentService.fail(order.payments, trx)
-        })
+        // Only a rejected continuation guarantees that no outgoing payment
+        // exists. For any later error the payment may have been created, so
+        // it stays pending and `processPendingPayments` settles it.
+        if (err instanceof GrantContinuationError) {
+          try {
+            await this.knex.transaction(async (trx) => {
+              await this.paymentService.fail(order.payments, trx)
+            })
+          } catch (failErr) {
+            this.logger.error(
+              `Could not mark payment for order ${order.id} as failed.`,
+              failErr
+            )
+          }
+        }
         throw err
       }
 

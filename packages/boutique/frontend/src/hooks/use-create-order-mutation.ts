@@ -19,7 +19,8 @@ interface CreateOrderMutationParams {
 }
 
 interface CreateOrderMutationResponse {
-  redirectUrl: string
+  /** Absent when the wallet offers SPC instead of a redirect. */
+  redirectUrl?: string
   orderId: string
   spc?: SpcPaymentParameters
 }
