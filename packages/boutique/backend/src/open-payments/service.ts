@@ -502,7 +502,10 @@ export class OpenPayments implements IOpenPayments {
               method: 'redirect',
               uri: finish,
               nonce
-            }
+            },
+            ...(interaction === 'spc'
+              ? { spc: { origin: new URL(this.env.FRONTEND_URL).origin } }
+              : {})
           }
         }
       )

@@ -20,7 +20,7 @@ export interface SpcPaymentParameters {
     icon: string
   }
   payeeName?: string
-  payeeOrigin?: string
+  payeeOrigin: string
   total: {
     currency: string
     value: string

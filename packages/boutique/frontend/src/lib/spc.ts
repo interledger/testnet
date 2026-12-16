@@ -10,7 +10,7 @@ export interface SpcPaymentParameters {
   credentialIds: string[]
   instrument: { displayName: string; icon: string }
   payeeName?: string
-  payeeOrigin?: string
+  payeeOrigin: string
   total: { currency: string; value: string }
   timeout?: number
 }
@@ -131,7 +131,7 @@ export const runSpc = async (
             credentialIds: params.credentialIds.map(base64UrlToBuffer),
             instrument: params.instrument,
             ...(params.payeeName ? { payeeName: params.payeeName } : {}),
-            ...(params.payeeOrigin ? { payeeOrigin: params.payeeOrigin } : {}),
+            payeeOrigin: params.payeeOrigin,
             ...(params.timeout !== undefined ? { timeout: params.timeout } : {})
           }
         }

@@ -202,7 +202,8 @@ describe('OpenPayments service (SPC)', (): void => {
         finish: expect.objectContaining({
           method: 'redirect',
           uri: `${env.FRONTEND_URL}/checkout/confirmation?orderId=${order.id}`
-        })
+        }),
+        spc: { origin: new URL(env.FRONTEND_URL).origin }
       })
       expect(grant.interact.spc).toEqual(spcParameters)
       expect(interactiveGrantRequest().access_token.access[0].actions).toEqual([
