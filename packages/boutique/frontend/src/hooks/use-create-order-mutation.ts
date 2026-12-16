@@ -3,19 +3,25 @@ import { SuccessResponse } from '@/lib/types.ts'
 import { UseMutationOptions } from '@tanstack/react-query'
 import { z } from 'zod'
 import { useCustomMutation } from './use-custom-mutation.ts'
+import { SpcPaymentParameters } from '@/lib/spc.ts'
 
 export interface OrderItem {
   productId: string
   quantity: number
 }
 
+export type InteractionMethod = 'redirect' | 'spc'
+
 interface CreateOrderMutationParams {
   walletAddressUrl: string
   products: OrderItem[]
+  interaction?: InteractionMethod
 }
 
 interface CreateOrderMutationResponse {
   redirectUrl: string
+  orderId: string
+  spc?: SpcPaymentParameters
 }
 
 export const createOrderSchema = z.object({

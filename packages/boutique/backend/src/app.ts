@@ -79,6 +79,7 @@ export class App {
     router.post('/orders/instant-buy', orderController.instantBuy)
     router.post('/orders/setup-one-click', orderController.setup)
     router.post('/orders/setup-one-click/finish', orderController.setupFinish)
+    router.patch('/orders/:id/spc', orderController.finishSpc)
     router.patch('/orders/:id', orderController.finish)
     router.get('/orders/:id', orderController.get)
 

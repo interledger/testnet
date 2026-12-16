@@ -26,33 +26,41 @@ export class TokenCache extends InMemoryCache<string> {
     const cached = this.cache.get(key)
     const now = Date.now()
 
-    if (!cached) {
-      this.walletAddress = await this.opClient.walletAddress.get({
-        url: this.env.PAYMENT_POINTER
-      })
-      const grant = await this.getGrant()
-      if (!grant.access_token) {
-        this.logger.error('Grant missing access_token.')
-        throw new InternalServerError()
-      }
-      this.cacheToken({ access_token: grant.access_token })
-      return grant.access_token.value
-    }
-
-    if (cached.expires !== null && cached.expires < now) {
-      const rotatedToken = await this.rotateToken(cached.data)
-      return rotatedToken.access_token.value
+    // An expired token is replaced with a new grant rather than rotated:
+    // Rhyza refuses to rotate expired access tokens.
+    if (!cached || (cached.expires !== null && cached.expires < now)) {
+      return await this.requestNewToken()
     }
 
     if (cached.expires !== null && cached.createdAt !== undefined) {
       const halfway = cached.createdAt + (cached.expires - cached.createdAt) / 2
       if (now >= halfway) {
-        const rotatedToken = await this.rotateToken(cached.data)
-        return rotatedToken.access_token.value
+        try {
+          const rotatedToken = await this.rotateToken(cached.data)
+          return rotatedToken.access_token.value
+        } catch (err) {
+          this.logger.warn(
+            `Could not rotate access token, requesting a new grant: ${err}`
+          )
+          return await this.requestNewToken()
+        }
       }
     }
 
     return cached.data
+  }
+
+  private async requestNewToken(): Promise<string> {
+    this.walletAddress = await this.opClient.walletAddress.get({
+      url: this.env.PAYMENT_POINTER
+    })
+    const grant = await this.getGrant()
+    if (!grant.access_token) {
+      this.logger.error('Grant missing access_token.')
+      throw new InternalServerError()
+    }
+    this.cacheToken({ access_token: grant.access_token })
+    return grant.access_token.value
   }
 
   private async rotateToken(token: string): Promise<AccessToken> {
@@ -68,7 +76,9 @@ export class TokenCache extends InMemoryCache<string> {
     this.set(
       'accessToken',
       token.access_token.value,
-      token.access_token.expires_in
+      token.access_token.expires_in !== undefined
+        ? token.access_token.expires_in * 1000
+        : undefined
     )
 
     /**

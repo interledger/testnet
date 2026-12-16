@@ -12,13 +12,17 @@ import {
   TabsTrigger
 } from '@/components/ui/tabs.tsx'
 import { useZodForm } from '@/hooks/use-zod-form.ts'
-import { PayButton } from './pay-button.tsx'
-import { useLocation } from 'react-router-dom'
+import { PasskeyPayButton, PayButton } from './pay-button.tsx'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
 import { Summary } from './order-summary.tsx'
 import {
   createOrderSchema,
+  InteractionMethod,
   useCreateOrderMutation
 } from '@/hooks/use-create-order-mutation.ts'
+import { useFinishSpcMutation } from '@/hooks/use-finish-spc-mutation.ts'
+import { runSpc, SpcAssertion, SpcPaymentParameters } from '@/lib/spc.ts'
 import { getObjectKeys } from '@/lib/utils.ts'
 import { resetCart } from '@/lib/stores/cart-store.ts'
 
@@ -59,11 +63,58 @@ export const PaymentMethods = () => {
 
 const OpenPaymentsForm = () => {
   const location = useLocation()
+  const navigate = useNavigate()
   const { items } = JSON.parse(location.state) as Summary
+  const [isConfirming, setIsConfirming] = useState(false)
+  const [isLeaving, setIsLeaving] = useState(false)
   const form = useZodForm({
     schema: createOrderSchema
   })
-  const { mutate, data, isPending, isSuccess } = useCreateOrderMutation({
+
+  const redirectToWallet = (redirectUrl: string) => {
+    setIsLeaving(true)
+    resetCart()
+    window.location.href = redirectUrl
+  }
+
+  const { mutateAsync: finishSpc } = useFinishSpcMutation()
+
+  const confirmWithPasskey = async (
+    orderId: string,
+    spc: SpcPaymentParameters,
+    redirectUrl: string
+  ) => {
+    setIsConfirming(true)
+    let assertion: SpcAssertion
+    try {
+      assertion = await runSpc(spc)
+    } catch (err) {
+      console.warn('Secure Payment Confirmation did not complete.', err)
+      redirectToWallet(redirectUrl)
+      return
+    }
+
+    try {
+      await finishSpc({ orderId, spc: assertion })
+      resetCart()
+      navigate(`/checkout/confirmation?orderId=${orderId}&interaction=spc`)
+    } catch {
+      setIsConfirming(false)
+      form.setError('root', {
+        message:
+          'Your wallet could not confirm the payment with your passkey. Please try again.'
+      })
+    }
+  }
+
+  const { mutate, isPending } = useCreateOrderMutation({
+    onSuccess: function ({ result }, { interaction }) {
+      if (interaction === 'spc' && result.spc) {
+        void confirmWithPasskey(result.orderId, result.spc, result.redirectUrl)
+        return
+      }
+      redirectToWallet(result.redirectUrl)
+    },
     onError: function ({ message, errors }) {
       if (errors) {
         getObjectKeys(errors).map((field) =>
@@ -77,24 +128,25 @@ const OpenPaymentsForm = () => {
     }
   })
 
-  if (data?.result.redirectUrl) {
-    resetCart()
-    window.location.href = data.result.redirectUrl
-  }
+  const submit =
+    (interaction: InteractionMethod) =>
+    ({ walletAddressUrl }: { walletAddressUrl: string }) =>
+      mutate({
+        walletAddressUrl,
+        interaction,
+        products: items.map((item) => ({
+          productId: item.id,
+          quantity: item.quantity
+        }))
+      })
 
   return (
     <Form
       form={form}
-      disabled={form.formState.isSubmitting || isPending || isSuccess}
-      onSubmit={form.handleSubmit(({ walletAddressUrl }) =>
-        mutate({
-          walletAddressUrl,
-          products: items.map((item) => ({
-            productId: item.id,
-            quantity: item.quantity
-          }))
-        })
-      )}
+      disabled={
+        form.formState.isSubmitting || isPending || isConfirming || isLeaving
+      }
+      onSubmit={form.handleSubmit(submit('redirect'))}
       className="relative my-5 items-center justify-between border-t border-green dark:border-pink-neon pt-6"
     >
       <InputField
@@ -102,6 +154,10 @@ const OpenPaymentsForm = () => {
         {...form.register('walletAddressUrl')}
       />
       <PayButton className="mt-5 w-full" />
+      <PasskeyPayButton
+        className="mt-3 w-full"
+        onClick={form.handleSubmit(submit('spc'))}
+      />
     </Form>
   )
 }

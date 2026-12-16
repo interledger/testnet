@@ -14,7 +14,8 @@ export const createOrderSchema = z.object({
         quantity: z.number().int()
       })
     )
-    .nonempty()
+    .nonempty(),
+  interaction: z.enum(['redirect', 'spc']).default('redirect')
 })
 
 export const instantBuySchema = createOrderSchema.extend({
@@ -26,6 +27,28 @@ export const finishOrderSchema = z.object({
   result: z.enum(['grant_rejected', 'grant_invalid']).optional(),
   hash: z.string().optional(),
   interactRef: z.string().uuid().optional()
+})
+
+export const spcAssertionSchema = z
+  .object({
+    id: z.string().min(1),
+    rawId: z.string().optional(),
+    type: z.string().optional(),
+    authenticatorAttachment: z.string().nullable().optional(),
+    clientExtensionResults: z.record(z.unknown()).optional(),
+    response: z
+      .object({
+        clientDataJSON: z.string().min(1),
+        authenticatorData: z.string().min(1),
+        signature: z.string().min(1),
+        userHandle: z.string().nullable().optional()
+      })
+      .passthrough()
+  })
+  .passthrough()
+
+export const finishOrderSpcSchema = z.object({
+  spc: spcAssertionSchema
 })
 
 export const setupFinishSchema = finishOrderSchema.extend({

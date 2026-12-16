@@ -18,10 +18,12 @@ import {
   instantBuySchema,
   createOrderSchema,
   finishOrderSchema,
+  finishOrderSpcSchema,
   setupFinishSchema,
   oneClickSetupSchema
 } from '@boutique/shared'
 import { OpenPaymentsClientError } from '@interledger/open-payments'
+import { SpcPaymentParameters } from '@/open-payments/spc'
 
 interface GetParams {
   id?: string
@@ -31,10 +33,16 @@ interface CreateResponse {
   redirectUrl: string
 }
 
+interface CreateOrderResponse extends CreateResponse {
+  orderId: string
+  spc?: SpcPaymentParameters
+}
+
 export interface IOrderController {
   get: Controller<Order>
-  create: Controller<CreateResponse>
+  create: Controller<CreateOrderResponse>
   finish: Controller
+  finishSpc: Controller
   setup: Controller<CreateResponse>
   setupFinish: Controller<TokenInfo>
   instantBuy: Controller
@@ -72,11 +80,11 @@ export class OrderController implements IOrderController {
 
   create = async (
     req: Request,
-    res: TypedResponse<CreateResponse>,
+    res: TypedResponse<CreateOrderResponse>,
     next: NextFunction
   ) => {
     try {
-      const { products, walletAddressUrl } = await validate(
+      const { products, walletAddressUrl, interaction } = await validate(
         createOrderSchema,
         req.body
       )
@@ -91,13 +99,26 @@ export class OrderController implements IOrderController {
 
       const grant = await this.openPayments.preparePayment({
         order,
-        walletAddressUrl
+        walletAddressUrl,
+        interaction
       })
 
       this.logger.debug(JSON.stringify(grant, null, 2))
-      res
-        .status(201)
-        .json(toSuccessResponse({ redirectUrl: grant.interact.redirect }))
+
+      const spc = interaction === 'spc' ? grant.interact.spc : undefined
+      if (interaction === 'spc' && !spc) {
+        this.logger.info(
+          `AS did not offer SPC for order ${order.id}; falling back to redirect.`
+        )
+      }
+
+      res.status(201).json(
+        toSuccessResponse({
+          redirectUrl: grant.interact.redirect,
+          orderId: order.id,
+          ...(spc ? { spc } : {})
+        })
+      )
     } catch (err) {
       next(err)
     }
@@ -136,6 +157,32 @@ export class OrderController implements IOrderController {
         walletAddressUrl: order.payments.walletAddress
       })
       await this.openPayments.createOutgoingPayment(order, interactRef)
+
+      res.status(200).json({ success: true, message: 'SUCCESS' })
+    } catch (err) {
+      next(err)
+    }
+  }
+
+  finishSpc = async (req: Request, res: TypedResponse, next: NextFunction) => {
+    try {
+      const orderId = req.params.id
+      if (!orderId) {
+        throw new BadRequest('Order ID was not provided.')
+      }
+
+      const { spc } = await validate(finishOrderSpcSchema, req.body)
+
+      const order = await this.orderService.ensurePendingState(orderId)
+
+      try {
+        await this.openPayments.createOutgoingPaymentWithSpc(order, spc)
+      } catch (err) {
+        await this.knex.transaction(async (trx) => {
+          await this.paymentService.fail(order.payments, trx)
+        })
+        throw err
+      }
 
       res.status(200).json({ success: true, message: 'SUCCESS' })
     } catch (err) {

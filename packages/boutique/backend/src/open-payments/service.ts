@@ -8,10 +8,10 @@ import {
   GrantRequest,
   IncomingPayment,
   WalletAddress,
-  PendingGrant,
   Quote,
   isPendingGrant,
-  GrantContinuation
+  GrantContinuation,
+  GrantContinuationRequest
 } from '@interledger/open-payments'
 import { randomUUID } from 'crypto'
 import { Logger } from 'winston'
@@ -19,10 +19,12 @@ import { createHash } from 'crypto'
 import { OneClickCache } from '@/cache/one-click'
 import { replaceHost } from '@/shared/utils'
 import { BadRequest, InternalServerError } from '@shared/backend'
+import { InteractionMethod, PendingGrantWithSpc, SpcAssertion } from './spc'
 
 interface PreparePaymentParams {
   order: Order
   walletAddressUrl: string
+  interaction?: InteractionMethod
 }
 
 interface CreateQuoteParams {
@@ -42,6 +44,7 @@ interface CreateOutgoingPaymentParams {
   walletAddress: string
   nonce: string
   finishUrl?: string
+  interaction?: InteractionMethod
   limits: {
     debitAmount: Amount
     receiver?: string
@@ -66,6 +69,7 @@ interface ContinueGrantParams {
   accessToken: string
   url: string
   interactRef?: string
+  spc?: SpcAssertion
 }
 
 export interface TokenInfo {
@@ -81,8 +85,9 @@ interface InstantBuyParams {
 }
 
 export interface IOpenPayments {
-  preparePayment(params: PreparePaymentParams): Promise<PendingGrant>
+  preparePayment(params: PreparePaymentParams): Promise<PendingGrantWithSpc>
   createOutgoingPayment(order: Order, interactRef?: string): Promise<void>
+  createOutgoingPaymentWithSpc(order: Order, spc: SpcAssertion): Promise<void>
   verifyHash(params: VerifyHashParams): Promise<void>
   getIncomingPayment(url: string): Promise<IncomingPayment>
   setupOneClick(walletAddressUrl: string, amount: number): Promise<string>
@@ -103,8 +108,8 @@ export class OpenPayments implements IOpenPayments {
 
   public async preparePayment(
     params: PreparePaymentParams
-  ): Promise<PendingGrant> {
-    const { order, walletAddressUrl } = params
+  ): Promise<PendingGrantWithSpc> {
+    const { order, walletAddressUrl, interaction = 'redirect' } = params
     const customerWalletAddress = await this.getWalletAddress(walletAddressUrl)
     const shopWalletAddress = await this.getWalletAddress(
       this.env.PAYMENT_POINTER
@@ -133,7 +138,8 @@ export class OpenPayments implements IOpenPayments {
         debitAmount: quote.debitAmount,
         receiver: incomingPayment.id
       },
-      nonce: clientNonce
+      nonce: clientNonce,
+      interaction
     })
 
     let continueUri = outgoingPaymentGrant.continue.uri
@@ -160,11 +166,25 @@ export class OpenPayments implements IOpenPayments {
     order: Order,
     interactRef: string
   ): Promise<void> {
+    await this.continueAndCreateOutgoingPayment(order, { interactRef })
+  }
+
+  public async createOutgoingPaymentWithSpc(
+    order: Order,
+    spc: SpcAssertion
+  ): Promise<void> {
+    await this.continueAndCreateOutgoingPayment(order, { spc })
+  }
+
+  private async continueAndCreateOutgoingPayment(
+    order: Order,
+    approval: Pick<ContinueGrantParams, 'interactRef' | 'spc'>
+  ): Promise<void> {
     try {
       const continuation = await this.continueGrant({
         accessToken: order.payments.continueToken,
         url: order.payments.continueUri,
-        interactRef
+        ...approval
       })
 
       const customerWalletAddress = await this.getWalletAddress(
@@ -295,12 +315,18 @@ export class OpenPayments implements IOpenPayments {
   public async continueGrant({
     accessToken,
     url,
-    interactRef
+    interactRef,
+    spc
   }: ContinueGrantParams): Promise<TokenInfo> {
-    if (!interactRef) {
-      this.logger.error('Missing interactRef.')
+    if (!interactRef && !spc) {
+      this.logger.error('Missing interactRef or SPC assertion.')
       throw new InternalServerError()
     }
+
+    // The client's types predate SPC, hence the cast.
+    const body = (
+      spc ? { spc } : { interact_ref: interactRef }
+    ) as GrantContinuationRequest
 
     const continuation = await this.opClient.grant
       .continue(
@@ -308,9 +334,7 @@ export class OpenPayments implements IOpenPayments {
           accessToken,
           url
         },
-        {
-          interact_ref: interactRef
-        }
+        body
       )
       .catch((err) => {
         this.logger.error('Could not finish the continuation request.', {
@@ -337,10 +361,7 @@ export class OpenPayments implements IOpenPayments {
 
     return {
       accessToken: continuation.access_token.value,
-      manageUrl: continuation.access_token.manage.replace(
-        'localhost',
-        'rafiki-auth'
-      )
+      manageUrl: replaceHost(continuation.access_token.manage)
     }
   }
 
@@ -423,9 +444,16 @@ export class OpenPayments implements IOpenPayments {
 
   private async createOutgoingPaymentGrant(
     params: CreateOutgoingPaymentParams
-  ): Promise<PendingGrant> {
-    const { nonce, authServer, identifier, walletAddress, limits, finishUrl } =
-      params
+  ): Promise<PendingGrantWithSpc> {
+    const {
+      nonce,
+      authServer,
+      identifier,
+      walletAddress,
+      limits,
+      finishUrl,
+      interaction = 'redirect'
+    } = params
 
     const finish =
       finishUrl ??
@@ -439,14 +467,20 @@ export class OpenPayments implements IOpenPayments {
             access: [
               {
                 type: 'outgoing-payment',
-                actions: ['create', 'read', 'list'],
+                actions:
+                  interaction === 'spc'
+                    ? ['create', 'read']
+                    : ['create', 'read', 'list'],
                 identifier: walletAddress,
                 limits
               }
             ]
           },
           interact: {
-            start: ['redirect'],
+            // The client's types predate SPC, hence the cast.
+            start: (interaction === 'spc'
+              ? ['spc', 'redirect']
+              : ['redirect']) as Array<'redirect'>,
             finish: {
               method: 'redirect',
               uri: finish,

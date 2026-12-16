@@ -25,12 +25,14 @@ function InstantBuy() {
 }
 
 function CheckoutConfirmation() {
-  const [{ orderId, hash, interact_ref, result }] = useZodSearchParams(
-    checkoutConfirmationSearchParamsSchema
-  )
+  const [{ orderId, hash, interact_ref, result, interaction }] =
+    useZodSearchParams(checkoutConfirmationSearchParamsSchema)
   const { data: orderResponse } = useOrderQuery(orderId)
   const { mutate, error } = useFinishCheckoutMutation(orderId)
   useEffect(() => {
+    // With SPC the grant was already continued on the checkout page; the
+    // order query keeps polling until the payment is settled.
+    if (interaction === 'spc') return
     mutate({
       hash,
       interactRef: interact_ref,
