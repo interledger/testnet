@@ -343,6 +343,9 @@ services:
       <<: *rhyza-env
       KAFKA_URL: *kafka-url
       MONGODB_URL: *mongodb-url
+      PAL_GRPC_URL: pal-api-service:50051
+      PAYMENTS_GRPC_URL: payments-api-service:50052
+      OPEN_PAYMENTS_RESOURCE_SERVICE_URL: ${RHYZA_OPEN_PAYMENTS_URL:-https://ilp.testnet.test}
     depends_on: *infra-deps
 
   # ------------------------------------------------------------- Notifications
