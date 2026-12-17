@@ -220,6 +220,13 @@ pnpm run local:setup:rhyza-full
 pnpm run dev:rhyza-full
 ```
 
+To pay wallet addresses at other Open Payments providers, the wallet backend and Rhyza each need an
+identity as an Open Payments client: a key, and a wallet address that publishes it. Set
+`OPEN_PAYMENTS_CLIENT_*` in `packages/wallet/backend/.env` and `RHYZA_OPEN_PAYMENTS_CLIENT_*` in
+`local/.env`; the `.env.example` next to each describes them. The other provider must be able to reach
+those wallet addresses. Without them, the backend refuses such a payment. The wallet keeps who a payment
+goes to in memory from its quote until Rhyza reports the payment, so a restart in between loses that name.
+
 `local:down:rhyza`, `local:reset:rhyza` and `local:reset:rhyza-data` stop and clear this stack too.
 Kafka holds the event-sourced ledger, so dropping MongoDB alone leaves ledger state behind — the
 two have to go together. `local:reset:rhyza-data` does not go through compose, so it works even when
