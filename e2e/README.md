@@ -28,6 +28,20 @@ This approach was chosen because:
 
 The DB URL and backend URL default to the local dev values and can be overridden via `TEST_DB_URL` and `TEST_API_URL` in `e2e/.env` (see `.env.example`).
 
+## Passkeys
+
+`passkey-payment.feature` registers a passkey in the wallet and pays with it in the Boutique, using Secure Payment Confirmation (SPC). Two Chrome DevTools Protocol features replace the parts a test cannot click (see `helpers/virtual-authenticator.ts`):
+
+- A virtual authenticator stands in for the device's Touch ID, Windows Hello, etc. It creates real keys and signatures, so the wallet and Rhyza run their real verification.
+- `Page.setSPCTransactionMode` accepts the browser's payment dialog.
+
+The second one is missing from Playwright's default headless shell, so the config uses the full browser (`channel: 'chromium'`) for all tests.
+
+Besides the usual prerequisites, this scenario needs:
+
+- The `rhyza-full` stack (`pnpm local:setup:rhyza-full && pnpm dev:rhyza-full`), with Rhyza images that support SPC. Otherwise it fails with "The auth server did not offer Secure Payment Confirmation".
+- A Boutique that can receive payments: `PAYMENT_POINTER`, `KEY_ID` and `PRIVATE_KEY` in `packages/boutique/backend/.env.local` must belong to a wallet address on that stack.
+
 ## Account isolation
 
 Every test run creates a unique user with a timestamped email address (`e2e-<timestamp>-<random>@ilp.com`). This means:
