@@ -394,6 +394,20 @@ export function mockPaymentIntentCompletedEvent(
   })
 }
 
+export function mockPaymentIntentExpiredEvent(
+  overrides?: Partial<RhyzaWebHook>
+): RhyzaWebhookType {
+  return mockPaymentIntentCreatedEvent({
+    ...overrides,
+    type: RhyzaEventType.PaymentIntentExpired,
+    data: {
+      state: 'EXPIRED',
+      receivedAmount: { value: '400', assetCode: 'USD', assetScale: 2 },
+      ...overrides?.data
+    }
+  })
+}
+
 export function mockPaymentCreatedEvent(
   overrides?: Partial<RhyzaWebHook>
 ): RhyzaWebhookType {

@@ -13,7 +13,7 @@ const paymentIntentSchema = z.object({
   client: z.string().nullable().optional(),
   createdAt: z.string(),
   expiresAt: z.string(),
-  state: z.enum(['CREATED', 'COMPLETED']).optional(),
+  state: z.enum(['CREATED', 'COMPLETED', 'EXPIRED']).optional(),
   receivedAmount: amountSchema,
   incomingAmount: amountSchema.optional(),
   metadata: z
@@ -48,7 +48,8 @@ export const paymentIntentWebhookSchema = z.object({
   id: z.string({ required_error: 'id is required' }),
   type: z.enum([
     EventType.PaymentIntentCreated,
-    EventType.PaymentIntentCompleted
+    EventType.PaymentIntentCompleted,
+    EventType.PaymentIntentExpired
   ]),
   data: paymentIntentSchema
 })
@@ -65,10 +66,19 @@ export const paymentFailedWebhookSchema = z.object({
   data: z.object({
     id: z.string().uuid(),
     paymentIntentId: z.string().uuid(),
-    errorName: z.string(),
-    message: z.string(),
+    failReason: z.string().optional(),
+    errorName: z.string().optional(),
+    message: z.string().optional(),
     walletAddressId: z.string().uuid().optional(),
-    sentAmount: amountSchema.optional()
+    // Rhyza sends a null value when it doesn't know what was sent.
+    sentAmount: amountSchema
+      .extend({ value: z.string().nullable() })
+      .optional()
+      .transform((amount) =>
+        amount && amount.value !== null
+          ? { ...amount, value: amount.value }
+          : undefined
+      )
   })
 })
 

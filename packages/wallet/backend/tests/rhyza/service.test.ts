@@ -16,6 +16,7 @@ import {
   mockPaymentCreatedEvent,
   mockPaymentFailedEvent,
   mockPaymentIntentCompletedEvent,
+  mockPaymentIntentExpiredEvent,
   mockPaymentIntentCreatedEvent
 } from '../mocks'
 
@@ -190,6 +191,25 @@ describe('Rhyza Service', () => {
           assetCode: 'USD',
           assetScale: 2
         }
+      )
+    })
+
+    it('should credit what an expired payment intent received', async () => {
+      await service.onWebHook(
+        mockPaymentIntentExpiredEvent({
+          data: { id: 'payment-intent-id', walletAddressId: walletAddress.id }
+        })
+      )
+
+      expect(gateHubClient.createTransaction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          amount: 4,
+          receiving_address: 'user-wallet-id'
+        })
+      )
+      expect(transactionService.updateTransaction).toHaveBeenCalledWith(
+        { paymentId: 'payment-intent-id' },
+        expect.objectContaining({ status: 'COMPLETED', value: 400n })
       )
     })
 

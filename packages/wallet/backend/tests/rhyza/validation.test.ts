@@ -4,7 +4,8 @@ import {
   mockPaymentCompletedEvent,
   mockPaymentCreatedEvent,
   mockPaymentFailedEvent,
-  mockPaymentIntentCompletedEvent
+  mockPaymentIntentCompletedEvent,
+  mockPaymentIntentExpiredEvent
 } from '../mocks'
 
 describe('Rhyza webhook validation', () => {
@@ -37,6 +38,43 @@ describe('Rhyza webhook validation', () => {
           sentAmount: { value: '500', assetCode: 'USD', assetScale: 2 }
         }
       })
+    })
+
+    expect(result.success).toBe(true)
+  })
+
+  it.each([{ failReason: 'Payment expired' }, {}])(
+    'should accept a payment failed event as Rhyza sends it (%j)',
+    (reason) => {
+      const { errorName, message, ...data } = mockPaymentFailedEvent().data as {
+        errorName: string
+        message: string
+      }
+      expect(errorName && message).toBeTruthy()
+
+      const result = webhookBodySchema.safeParse({
+        body: { ...mockPaymentFailedEvent(), data: { ...data, ...reason } }
+      })
+
+      expect(result.success).toBe(true)
+      expect(result.data?.body.data).toMatchObject(reason)
+    }
+  )
+
+  it('should read a null sent amount as none', () => {
+    const result = webhookBodySchema.safeParse({
+      body: mockPaymentFailedEvent({
+        data: { sentAmount: { value: null, assetCode: 'USD', assetScale: 2 } }
+      })
+    })
+
+    expect(result.success).toBe(true)
+    expect(result.data?.body.data).toHaveProperty('sentAmount', undefined)
+  })
+
+  it('should accept a payment intent expired event', () => {
+    const result = webhookBodySchema.safeParse({
+      body: mockPaymentIntentExpiredEvent()
     })
 
     expect(result.success).toBe(true)

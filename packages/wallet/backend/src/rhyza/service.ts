@@ -17,6 +17,7 @@ import { Amount } from './types'
 export enum EventType {
   PaymentIntentCreated = 'payment_intent.created',
   PaymentIntentCompleted = 'payment_intent.completed',
+  PaymentIntentExpired = 'payment_intent.expired',
   PaymentCreated = 'payment.created',
   PaymentCompleted = 'payment.completed',
   PaymentFailed = 'payment.failed',
@@ -62,6 +63,7 @@ export class RhyzaService implements IRhyzaService {
         await this.handlePaymentIntentCreated(wh)
         break
       case EventType.PaymentIntentCompleted:
+      case EventType.PaymentIntentExpired:
         await this.handlePaymentIntentCompleted(wh)
         break
       case EventType.PaymentCreated:
@@ -133,7 +135,12 @@ export class RhyzaService implements IRhyzaService {
   private getAmountFromWebhook(wh: WebHook): Amount {
     let amount
 
-    if ([EventType.PaymentIntentCompleted].includes(wh.type)) {
+    if (
+      [
+        EventType.PaymentIntentCompleted,
+        EventType.PaymentIntentExpired
+      ].includes(wh.type)
+    ) {
       amount = this.parseAmount(wh.data.receivedAmount as AmountJSON)
     }
 
@@ -171,6 +178,8 @@ export class RhyzaService implements IRhyzaService {
     )
   }
 
+  // Also for an expired intent: Rhyza reports one only when it received money,
+  // which the user keeps.
   private async handlePaymentIntentCompleted(wh: WebHook) {
     const walletAddress = await this.getWalletAddress(wh)
     const amount = this.getAmountFromWebhook(wh)
@@ -266,7 +275,7 @@ export class RhyzaService implements IRhyzaService {
 
   private async handlePaymentFailed(wh: WebHook) {
     this.logger.info(
-      `Payment ${wh.data.id} failed: ${wh.data.errorName} - ${wh.data.message}`
+      `Payment ${wh.data.id} failed: ${wh.data.failReason ?? wh.data.message ?? 'no reason given'}`
     )
 
     // Only present once funds have moved
