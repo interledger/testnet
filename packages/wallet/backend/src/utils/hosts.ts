@@ -16,6 +16,8 @@
  *     prefixing the bare domain below.
  */
 
+export const DEFAULT_LOCAL_FRONTEND_URL = 'http://localhost:4003'
+
 /**
  * Strip protocol, trailing slashes and surrounding whitespace from a host, and
  * lower-case it. Hostnames are case-insensitive, but every consumer here
@@ -40,12 +42,20 @@ export const normalizeRequestHost = (requestHost: string): string =>
 
 /**
  * Browser origins allowed to call this backend with credentials. Kept in one
- * place so CORS and socket.io cannot drift apart.
+ * place so CORS and socket.io cannot drift apart. `localFrontendUrl` is where a
+ * developer's browser opens the frontend without a proxy in front of it.
  */
-export const getFrontendOrigins = (frontendHost: string): string[] => {
+export const getFrontendOrigins = (
+  frontendHost: string,
+  localFrontendUrl: string = DEFAULT_LOCAL_FRONTEND_URL
+): string[] => {
   const bare = normalizeHost(frontendHost)
 
-  return ['http://localhost:4003', `https://${bare}`, `https://wallet.${bare}`]
+  return [
+    new URL(localFrontendUrl).origin,
+    `https://${bare}`,
+    `https://wallet.${bare}`
+  ]
 }
 
 /**

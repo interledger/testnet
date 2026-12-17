@@ -55,6 +55,14 @@ describe('Host Helper Functions', (): void => {
       expect(origins).toContain('https://wallet.interledger.cards')
     })
 
+    it('should allow the local frontend, at its default port or another', (): void => {
+      expect(getFrontendOrigins('localhost')).toContain('http://localhost:4003')
+
+      const origins = getFrontendOrigins('localhost', 'http://localhost:4103/')
+      expect(origins).toContain('http://localhost:4103')
+      expect(origins).not.toContain('http://localhost:4003')
+    })
+
     // Browsers send `Origin` lower-cased, and CORS/socket.io compare it as a
     // plain string, so a mixed-case env value must not leak into the list.
     it('should lower-case a mixed-case frontend host', (): void => {

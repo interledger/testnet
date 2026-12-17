@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { DEFAULT_LOCAL_FRONTEND_URL } from '@/utils/hosts'
 import { refineTelemetryEnv, telemetryEnvShape } from '@shared/telemetry'
 
 const optionalString = z
@@ -86,6 +87,7 @@ export const envSchema = z
     OPEN_PAYMENTS_CLIENT_KEY_ID: optionalString,
     OPEN_PAYMENTS_CLIENT_WALLET_ADDRESS_URL: optionalString,
     RAFIKI_MONEY_FRONTEND_HOST: z.string().default('localhost'),
+    LOCAL_FRONTEND_URL: z.string().url().default(DEFAULT_LOCAL_FRONTEND_URL),
     SENDGRID_API_KEY: z.string().default('SG.API_KEY'),
     FROM_EMAIL: z.string().default('tech@interledger.org'),
     SEND_EMAIL: z

@@ -34,7 +34,10 @@ export class SocketService implements ISocketService {
         // used to be written out separately here and drifted: the wallet
         // subdomain was missing, so socket.io rejected the only origin the
         // frontend is ever served from.
-        origin: getFrontendOrigins(this.env.RAFIKI_MONEY_FRONTEND_HOST),
+        origin: getFrontendOrigins(
+          this.env.RAFIKI_MONEY_FRONTEND_HOST,
+          this.env.LOCAL_FRONTEND_URL
+        ),
         credentials: true
       }
     })

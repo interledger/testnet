@@ -41,7 +41,7 @@ export class EmailService implements IEmailService {
 
     const host = this.env.RAFIKI_MONEY_FRONTEND_HOST
     this.baseUrl =
-      host === 'localhost' ? 'http://localhost:4003' : `https://${host}`
+      host === 'localhost' ? this.env.LOCAL_FRONTEND_URL : `https://${host}`
 
     this.from = {
       email: this.env.FROM_EMAIL,

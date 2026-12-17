@@ -129,7 +129,10 @@ export class App {
       cookieSecure: env.NODE_ENV === 'production',
       cookieSameSite: env.NODE_ENV === 'production' ? 'none' : 'lax',
       cookieTtlSeconds: env.COOKIE_TTL,
-      allowedOrigins: getFrontendOrigins(env.RAFIKI_MONEY_FRONTEND_HOST)
+      allowedOrigins: getFrontendOrigins(
+        env.RAFIKI_MONEY_FRONTEND_HOST,
+        env.LOCAL_FRONTEND_URL
+      )
     })
 
     socketService.init(this.server)
@@ -193,7 +196,10 @@ export class App {
 
     app.use(
       cors({
-        origin: getFrontendOrigins(env.RAFIKI_MONEY_FRONTEND_HOST),
+        origin: getFrontendOrigins(
+          env.RAFIKI_MONEY_FRONTEND_HOST,
+          env.LOCAL_FRONTEND_URL
+        ),
         credentials: true
       })
     )

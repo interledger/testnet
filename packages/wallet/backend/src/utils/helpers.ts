@@ -121,13 +121,16 @@ export const isOwnOpenPaymentsUrl = (
 
 /**
  * In local development the wallet's own Open Payments host is also reached over
- * http. Other providers' addresses are left alone.
+ * http, unless it is on a port of its own. Other providers' addresses are left
+ * alone.
  */
 export const toFetchableUrl = (
   url: string,
   settings: Pick<Env, 'NODE_ENV' | 'OPEN_PAYMENTS_HOST'>
 ) =>
-  settings.NODE_ENV === 'development' && isOwnOpenPaymentsUrl(url, settings)
+  settings.NODE_ENV === 'development' &&
+  isOwnOpenPaymentsUrl(url, settings) &&
+  new URL(url).port === ''
     ? url.replace('https://', 'http://')
     : url
 
