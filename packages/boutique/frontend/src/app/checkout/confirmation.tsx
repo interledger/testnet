@@ -50,9 +50,12 @@ function CheckoutConfirmation() {
     let text: string = 'Thank you for your order!'
     let variant: VariantProps<typeof buttonVariants>['variant'] = 'default'
 
-    if (result === 'grant_rejected') {
+    if (order.status === OrderStatus.REJECTED) {
       color = ' text-orange-dark dark:text-pink-neon'
-      text = 'Payment successfully declined.'
+      text =
+        result === 'grant_rejected'
+          ? 'Payment successfully declined.'
+          : 'Payment was not completed. Please try again.'
       variant = 'secondary'
     }
 
