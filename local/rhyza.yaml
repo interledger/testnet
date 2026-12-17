@@ -239,6 +239,12 @@ services:
       MONGODB_URL: *mongodb-url
       PAL_GRPC_URL: pal-api-service:50051
       UV_THREADPOOL_SIZE: 128
+      # Who Rhyza is when it reads an incoming payment at another provider, which
+      # needs a grant. Set all three or none; without them it reads only those
+      # that show their payment methods publicly, as another Rhyza's do.
+      OPEN_PAYMENTS_CLIENT_PRIVATE_KEY: ${RHYZA_OPEN_PAYMENTS_CLIENT_PRIVATE_KEY:-}
+      OPEN_PAYMENTS_CLIENT_KEY_ID: ${RHYZA_OPEN_PAYMENTS_CLIENT_KEY_ID:-}
+      OPEN_PAYMENTS_CLIENT_WALLET_ADDRESS_URL: ${RHYZA_OPEN_PAYMENTS_CLIENT_WALLET_ADDRESS_URL:-}
     depends_on:
       <<: *infra-deps
       pal-api-service:
@@ -251,9 +257,8 @@ services:
     environment:
       <<: *rhyza-env
       KAFKA_URL: *kafka-url
-    depends_on:
-      init-kafka:
-        condition: service_completed_successfully
+      MONGODB_URL: *mongodb-url
+    depends_on: *infra-deps
 
   # ----------------------------------------------------------------------- ILP
 
@@ -394,7 +399,7 @@ services:
 
   kafka:
     container_name: rhyza-kafka-local
-    image: apache/kafka:4.0.0
+    image: apache/kafka:4.0.2
     restart: unless-stopped
     networks:
       - testnet
@@ -430,7 +435,7 @@ services:
 
   init-kafka:
     container_name: rhyza-init-kafka-local
-    image: apache/kafka:4.0.0
+    image: apache/kafka:4.0.2
     networks:
       - testnet
     environment:
@@ -456,6 +461,7 @@ services:
       ./kafka-topics.sh --bootstrap-server kafka:19092 --create --if-not-exists --partitions ${RHYZA_KAFKA_PARTITIONS:-24} --topic ledger-snapshot-events
       ./kafka-topics.sh --bootstrap-server kafka:19092 --create --if-not-exists --partitions ${RHYZA_KAFKA_PARTITIONS:-24} --topic ledger-timer-events
       ./kafka-topics.sh --bootstrap-server kafka:19092 --create --if-not-exists --partitions ${RHYZA_KAFKA_PARTITIONS:-24} --topic ledger-state-events
+      ./kafka-topics.sh --bootstrap-server kafka:19092 --create --if-not-exists --partitions 1 --topic payment-timer-events
       ./kafka-topics.sh --bootstrap-server kafka:19092 --create --if-not-exists --partitions ${RHYZA_KAFKA_PARTITIONS:-24} --topic ilp-domain-events
       ./kafka-topics.sh --bootstrap-server kafka:19092 --create --if-not-exists --partitions ${RHYZA_KAFKA_PARTITIONS:-24} --topic ilp-commands
       ./kafka-topics.sh --bootstrap-server kafka:19092 --create --if-not-exists --partitions ${RHYZA_KAFKA_PARTITIONS:-24} --topic ilp-connector-commands
