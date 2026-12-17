@@ -7,9 +7,10 @@ export function resetStore<
   E extends Record<string, any>
 >(store: T, defaults: E) {
   for (const key in defaults) {
+    // Clone, so that the store never changes the defaults.
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore
-    store[key] = defaults[key]
+    store[key] = structuredClone(defaults[key])
   }
 }
 
@@ -18,7 +19,11 @@ export function valtioPersist<TState extends object>(
   initialState?: TState
 ): TState {
   const data = localStorage.getItem(localStorageKey)
-  const proxiedData = proxy(data !== null ? JSON.parse(data) : initialState)
+  // `proxy` writes changes through to the object it is given. Clone the initial
+  // state, so that it can still be used to reset the store.
+  const proxiedData = proxy(
+    data !== null ? JSON.parse(data) : structuredClone(initialState)
+  )
   subscribe(proxiedData, () =>
     localStorage.setItem(localStorageKey, JSON.stringify(proxiedData))
   )

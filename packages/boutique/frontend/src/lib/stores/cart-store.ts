@@ -64,7 +64,8 @@ export function resetCart(): void {
 }
 
 watch((get) => {
-  get(cartStore.items)
+  // Watch the store, not `cartStore.items`, which is replaced on reset.
+  get(cartStore)
   let totalItems = 0
   let totalAmount = 0
   for (let i = 0; i < cartStore.items.length; i++) {
