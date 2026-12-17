@@ -1,6 +1,17 @@
 import { z } from 'zod'
 import { refineTelemetryEnv, telemetryEnvShape } from '@shared/telemetry'
 
+const optionalString = z
+  .string()
+  .optional()
+  .transform((value) => value || undefined)
+
+const OPEN_PAYMENTS_CLIENT_SETTINGS = [
+  'OPEN_PAYMENTS_CLIENT_PRIVATE_KEY',
+  'OPEN_PAYMENTS_CLIENT_KEY_ID',
+  'OPEN_PAYMENTS_CLIENT_WALLET_ADDRESS_URL'
+] as const
+
 export const envSchema = z
   .object({
     PORT: z.coerce.number().default(3000),
@@ -68,6 +79,12 @@ export const envSchema = z
     ADMIN_API_SECRET: z.string().default('replace-me'),
     OPERATOR_TENANT_ID: z.string().default('tenant'),
     OPEN_PAYMENTS_HOST: z.string().url().default('https://backend:80'),
+    // Who the wallet is to other Open Payments providers, to pay addresses it
+    // doesn't host: an Ed25519 key (PKCS#8 PEM), its kid, and the wallet
+    // address whose jwks.json publishes it. Set all three or none.
+    OPEN_PAYMENTS_CLIENT_PRIVATE_KEY: optionalString,
+    OPEN_PAYMENTS_CLIENT_KEY_ID: optionalString,
+    OPEN_PAYMENTS_CLIENT_WALLET_ADDRESS_URL: optionalString,
     RAFIKI_MONEY_FRONTEND_HOST: z.string().default('localhost'),
     SENDGRID_API_KEY: z.string().default('SG.API_KEY'),
     FROM_EMAIL: z.string().default('tech@interledger.org'),
@@ -92,6 +109,16 @@ export const envSchema = z
   })
   .superRefine((env, ctx) => {
     refineTelemetryEnv(env, ctx)
+    const missing = OPEN_PAYMENTS_CLIENT_SETTINGS.filter((name) => !env[name])
+    if (missing.length < OPEN_PAYMENTS_CLIENT_SETTINGS.length) {
+      for (const name of missing) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [name],
+          message: 'Set all OPEN_PAYMENTS_CLIENT_* settings or none'
+        })
+      }
+    }
   })
 
 export type Env = z.infer<typeof envSchema>

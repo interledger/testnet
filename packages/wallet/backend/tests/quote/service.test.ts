@@ -13,6 +13,7 @@ import { loginUser } from '@/tests/utils'
 import { truncateTables } from '@shared/backend/tests'
 import { BadRequest, NotFound } from '@shared/backend'
 import { AwilixContainer } from 'awilix'
+import { getRemoteReceiver } from '@/utils/helpers'
 
 describe('Quote Service', () => {
   let bindings: AwilixContainer<Cradle>
@@ -68,6 +69,16 @@ describe('Quote Service', () => {
   const remoteIncomingPaymentUrl =
     'https://remote.test/incoming-payments/5b1a3c7e-2f4d-4e6a-8b9c-0d1e2f3a4b5c'
   const getPaymentDetailsByUrl = jest.fn()
+  const remoteWalletAddress = {
+    id: 'https://remote.test/carol',
+    publicName: 'Carol',
+    assetCode: 'BRG',
+    assetScale: 9,
+    authServer: 'https://remote.test/auth',
+    resourceServer: 'https://remote.test/op'
+  }
+  const getRemoteWalletAddress = jest.fn()
+  const createRemoteIncomingPayment = jest.fn()
   const createPaymentIntent = jest
     .fn()
     .mockResolvedValue({ id: 'pi-created', openPaymentsUrl: '' })
@@ -130,6 +141,10 @@ describe('Quote Service', () => {
       rhyzaAdminClient: {
         createQuote: rhyzaCreateQuote,
         createPaymentIntent
+      },
+      openPaymentsClient: {
+        getWalletAddress: getRemoteWalletAddress,
+        createIncomingPayment: createRemoteIncomingPayment
       }
     }
 
@@ -224,7 +239,87 @@ describe('Quote Service', () => {
       })
     })
 
-    it('rejects wallet addresses at other providers', async () => {
+    it('does not pay other providers when its client is not configured', async () => {
+      const { walletAddress } = await prepareQuoteDependencies()
+      const configured = Reflect.get(quoteService, 'openPaymentsClient')
+      Reflect.set(
+        quoteService,
+        'openPaymentsClient',
+        bindings.resolve('openPaymentsClient')
+      )
+
+      try {
+        await expect(
+          quoteService.create({
+            userId: userInfo.id,
+            amount: 1,
+            walletAddressId: walletAddress.id,
+            receiver: remoteWalletAddress.id,
+            isReceive: true
+          })
+        ).rejects.toThrow('other providers is not supported yet')
+      } finally {
+        Reflect.set(quoteService, 'openPaymentsClient', configured)
+      }
+      expect(createPaymentIntent).not.toHaveBeenCalled()
+      expect(rhyzaCreateQuote).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      {
+        isReceive: true,
+        incomingAmount: 1_000_000_000n,
+        quoted: { receiveAmount: '1000000000' }
+      },
+      {
+        isReceive: false,
+        incomingAmount: undefined,
+        quoted: { debitAmount: '1000' }
+      }
+    ])(
+      'creates the incoming payment at another provider and quotes it (isReceive: $isReceive)',
+      async ({ isReceive, incomingAmount, quoted }) => {
+        const { walletAddress } = await prepareQuoteDependencies()
+        getRemoteWalletAddress.mockResolvedValue(remoteWalletAddress)
+        createRemoteIncomingPayment.mockResolvedValue(remoteIncomingPaymentUrl)
+        const before = Date.now()
+
+        const result = await quoteService.create({
+          userId: userInfo.id,
+          amount: 1,
+          walletAddressId: walletAddress.id,
+          receiver: remoteWalletAddress.id,
+          isReceive,
+          description: 'Lunch'
+        })
+
+        expect(createRemoteIncomingPayment).toHaveBeenCalledWith({
+          walletAddress: remoteWalletAddress,
+          incomingAmount,
+          expiresAt: expect.any(Date),
+          description: 'Lunch'
+        })
+        const { expiresAt } = createRemoteIncomingPayment.mock.calls[0][0]
+        expect(expiresAt.getTime()).toBeGreaterThanOrEqual(before + 600_000)
+        expect(createPaymentIntent).not.toHaveBeenCalled()
+        expect(rhyzaCreateQuote).toHaveBeenCalledWith({
+          id: expect.any(String),
+          walletAddress: walletAddress.url,
+          ...quoted,
+          paymentIntentUrl: remoteIncomingPaymentUrl
+        })
+        expect(result.receiveAmount).toMatchObject({
+          assetCode: 'BRG',
+          assetScale: 9
+        })
+        expect(getRemoteReceiver('pi-1')).toEqual({
+          url: remoteWalletAddress.id,
+          publicName: 'Carol'
+        })
+      }
+    )
+
+    it('rejects an unknown address at its own host', async () => {
       const { walletAddress } = await prepareQuoteDependencies()
 
       await expect(
@@ -232,12 +327,11 @@ describe('Quote Service', () => {
           userId: userInfo.id,
           amount: 1,
           walletAddressId: walletAddress.id,
-          receiver: 'https://remote.test/carol',
+          receiver: `${env.OPEN_PAYMENTS_HOST}/nobody`,
           isReceive: true
         })
-      ).rejects.toBeInstanceOf(BadRequest)
-      expect(createPaymentIntent).not.toHaveBeenCalled()
-      expect(rhyzaCreateQuote).not.toHaveBeenCalled()
+      ).rejects.toThrow('Invalid receiver wallet address')
+      expect(getRemoteWalletAddress).not.toHaveBeenCalled()
     })
 
     it('finds local receivers entered as ilp.dev addresses', async () => {

@@ -2,7 +2,7 @@ import { bcrypt } from 'hash-wasm'
 import { ObjectWithAnyKeys } from '@/shared/types'
 import { createHash, randomBytes } from 'crypto'
 import NodeCache from 'node-cache'
-import { env } from '@/config/env'
+import { env, Env } from '@/config/env'
 import { DEFAULT_ASSET_SCALE } from './consts'
 import { BadRequest } from '@shared/backend'
 
@@ -112,3 +112,41 @@ export const NodeCacheInstance = new NodeCache({ stdTTL: 60 * 60 })
 export const replaceIlpDev = (walletAddressUrl: string) => {
   return walletAddressUrl.replace('https://ilp.dev', env.OPEN_PAYMENTS_HOST)
 }
+
+/** Whether `url` is at the wallet's own Open Payments host. */
+export const isOwnOpenPaymentsUrl = (
+  url: string,
+  { OPEN_PAYMENTS_HOST }: Pick<Env, 'OPEN_PAYMENTS_HOST'> = env
+) => URL.canParse(url) && new URL(url).host === new URL(OPEN_PAYMENTS_HOST).host
+
+/**
+ * In local development the wallet's own Open Payments host is also reached over
+ * http. Other providers' addresses are left alone.
+ */
+export const toFetchableUrl = (
+  url: string,
+  settings: Pick<Env, 'NODE_ENV' | 'OPEN_PAYMENTS_HOST'>
+) =>
+  settings.NODE_ENV === 'development' && isOwnOpenPaymentsUrl(url, settings)
+    ? url.replace('https://', 'http://')
+    : url
+
+export interface RemoteReceiver {
+  url: string
+  publicName?: string
+}
+
+const remoteReceiverKey = (paymentIntentId: string) =>
+  `remote-receiver:${paymentIntentId}`
+
+/**
+ * Remembers who a payment to another provider is for, from its quote until
+ * Rhyza's webhooks arrive: Rhyza doesn't know the receiver's wallet address.
+ */
+export const rememberRemoteReceiver = (
+  paymentIntentId: string,
+  receiver: RemoteReceiver
+) => NodeCacheInstance.set(remoteReceiverKey(paymentIntentId), receiver)
+
+export const getRemoteReceiver = (paymentIntentId: string) =>
+  NodeCacheInstance.get<RemoteReceiver>(remoteReceiverKey(paymentIntentId))

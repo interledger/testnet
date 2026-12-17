@@ -3,6 +3,8 @@ import { IncomingPaymentService } from '@/incomingPayment/service'
 import { WalletAddress } from '@/walletAddress/model'
 import {
   incomingPaymentRegexp,
+  isOwnOpenPaymentsUrl,
+  rememberRemoteReceiver,
   replaceIlpDev,
   toBaseUnits
 } from '@/utils/helpers'
@@ -12,7 +14,11 @@ import { RatesService } from '@/rates/service'
 import { BadRequest, InternalServerError } from '@shared/backend'
 import { RhyzaAdminClient } from '@/rhyza/admin-client'
 import { Quote as RhyzaQuote } from '@/rhyza/types'
+import { OpenPaymentsClient, RemoteWalletAddress } from '@/openPayments/client'
 import { randomUUID } from 'crypto'
+
+// Long enough to read and accept the quote, and for the payment to finish.
+const REMOTE_INCOMING_PAYMENT_LIFETIME_MS = 10 * 60 * 1000
 
 interface IQuoteService {
   create: (params: CreateQuoteParams) => Promise<QuoteWithFees>
@@ -40,7 +46,8 @@ export class QuoteService implements IQuoteService {
     private incomingPaymentService: IncomingPaymentService,
     private ratesService: RatesService,
     private walletAddressService: WalletAddressService,
-    private rhyzaAdminClient: RhyzaAdminClient
+    private rhyzaAdminClient: RhyzaAdminClient,
+    private openPaymentsClient: OpenPaymentsClient
   ) {}
 
   async create(params: CreateQuoteParams): Promise<QuoteWithFees> {
@@ -75,6 +82,7 @@ export class QuoteService implements IQuoteService {
 
     let receiverUrl = params.receiver
     let assetDetails
+    let remoteReceiver: RemoteWalletAddress | undefined
     if (isIncomingPayment) {
       const payment = await this.incomingPaymentService.getExternalPayment(
         params.receiver
@@ -87,19 +95,30 @@ export class QuoteService implements IQuoteService {
       const receiver = await this.walletAddressService.getByUrl(
         replaceIlpDev(params.receiver)
       )
-      // Rhyza doesn't support payment intents at other providers yet.
-      if (!receiver) {
-        throw new BadRequest(
-          'Sending to wallet addresses at other providers is not supported yet'
-        )
-      }
-      if (!receiver.active) {
+      if (receiver) {
+        if (!receiver.active) {
+          throw new BadRequest('Invalid receiver wallet address')
+        }
+        receiverUrl = receiver.url
+        assetDetails = {
+          assetCode: receiver.account.assetCode,
+          assetScale: receiver.account.assetScale
+        }
+      } else if (isOwnOpenPaymentsUrl(replaceIlpDev(params.receiver))) {
         throw new BadRequest('Invalid receiver wallet address')
-      }
-      receiverUrl = receiver.url
-      assetDetails = {
-        assetCode: receiver.account.assetCode,
-        assetScale: receiver.account.assetScale
+      } else {
+        // Refuses here if paying other providers isn't configured.
+        remoteReceiver = await this.openPaymentsClient.getWalletAddress(
+          params.receiver
+        )
+        assetDetails = {
+          assetCode: remoteReceiver.assetCode,
+          assetScale: remoteReceiver.assetScale
+        }
+        if (params.isReceive) {
+          // The same amount of money, at the receiver's scale.
+          value = toBaseUnits(params.amount, remoteReceiver.assetScale)
+        }
       }
     }
 
@@ -141,6 +160,15 @@ export class QuoteService implements IQuoteService {
 
     if (isIncomingPayment) {
       paymentIntentType = { paymentIntentUrl: params.receiver }
+    } else if (remoteReceiver) {
+      paymentIntentType = {
+        paymentIntentUrl: await this.openPaymentsClient.createIncomingPayment({
+          walletAddress: remoteReceiver,
+          incomingAmount: params.isReceive ? value : undefined,
+          expiresAt: new Date(Date.now() + REMOTE_INCOMING_PAYMENT_LIFETIME_MS),
+          description: params.description
+        })
+      }
     } else {
       const { id } = await this.rhyzaAdminClient.createPaymentIntent({
         walletAddress: receiverUrl,
@@ -178,6 +206,13 @@ export class QuoteService implements IQuoteService {
     // Conversion and the 1% snap can raise the debit above the requested amount.
     if (Number(balance) < Number(rhyzaQuote.debitAmount)) {
       throw new BadRequest('Not enough funds in account')
+    }
+
+    if (remoteReceiver) {
+      rememberRemoteReceiver(rhyzaQuote.paymentIntentId, {
+        url: params.receiver,
+        publicName: remoteReceiver.publicName
+      })
     }
 
     const quote: QuoteWithFees = {

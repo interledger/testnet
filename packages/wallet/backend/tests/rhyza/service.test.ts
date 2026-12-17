@@ -19,6 +19,7 @@ import {
   mockPaymentIntentExpiredEvent,
   mockPaymentIntentCreatedEvent
 } from '../mocks'
+import { rememberRemoteReceiver } from '@/utils/helpers'
 
 describe('Rhyza Service', () => {
   describe('OnWebHook', () => {
@@ -504,6 +505,30 @@ describe('Rhyza Service', () => {
         'payment-id'
       )
       expect(rhyzaAdminClient.cancelPayment).not.toHaveBeenCalled()
+    })
+
+    it('should name the receiver of a payment to another provider', async () => {
+      rememberRemoteReceiver('remote-intent-id', {
+        url: 'https://remote.test/carol',
+        publicName: 'Carol'
+      })
+
+      await service.onWebHook(
+        mockPaymentCreatedEvent({
+          data: {
+            id: 'payment-id',
+            paymentIntentId: 'remote-intent-id',
+            walletAddressId: walletAddress.id
+          }
+        })
+      )
+
+      expect(rhyzaAdminClient.getPaymentIntentById).not.toHaveBeenCalled()
+      expect(transactionService.createOutgoingTransaction).toHaveBeenCalledWith(
+        expect.anything(),
+        walletAddress,
+        { walletAddresses: 'https://remote.test/carol', names: 'Carol' }
+      )
     })
 
     it('should cancel and fail a payment with insufficient funds', async () => {

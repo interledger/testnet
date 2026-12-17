@@ -1,7 +1,7 @@
 import { AccountService } from '@/account/service'
 import { WalletAddress } from '@/walletAddress/model'
 import { RafikiClient } from '@/rafiki/rafiki-client'
-import { toBaseUnits, transformAmount } from '@/utils/helpers'
+import { toBaseUnits, toFetchableUrl, transformAmount } from '@/utils/helpers'
 import { Amount, Asset } from '@/rafiki/backend/generated/graphql'
 import { add, Duration } from 'date-fns'
 import axios from 'axios'
@@ -122,10 +122,7 @@ export class IncomingPaymentService implements IIncomingPaymentService {
       'Content-Type': 'application/json',
       'Accept': 'application/json'
     }
-    url =
-      this.env.NODE_ENV === 'development'
-        ? url.replace('https://', 'http://')
-        : url
+    url = toFetchableUrl(url, this.env)
     const res = await axios.get(url, { headers })
     return res.data
   }

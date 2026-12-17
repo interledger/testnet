@@ -11,7 +11,7 @@ import MessageType from '@/socket/messageType'
 import { Env } from '@/config/env'
 import { TransactionTypeEnum } from '@/gatehub/consts'
 import { RhyzaAdminClient } from './admin-client'
-import { NodeCacheInstance } from '@/utils/helpers'
+import { getRemoteReceiver, NodeCacheInstance } from '@/utils/helpers'
 import { Amount } from './types'
 
 export enum EventType {
@@ -424,7 +424,14 @@ export class RhyzaService implements IRhyzaService {
     )
   }
 
-  async getPaymentSecondPartyByPaymentIntentId(paymentIntentId: string) {
+  async getPaymentSecondPartyByPaymentIntentId(
+    paymentIntentId: string
+  ): Promise<ISecondParty | undefined> {
+    const remote = getRemoteReceiver(paymentIntentId)
+    if (remote) {
+      return { walletAddresses: remote.url, names: remote.publicName }
+    }
+
     try {
       const receiver =
         await this.rhyzaAdminClient.getPaymentIntentById(paymentIntentId)

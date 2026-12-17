@@ -43,6 +43,10 @@ import {
   createAuthGraphQLClient,
   createBackendGraphQLClient
 } from '@/config/rafiki'
+import {
+  createOpenPaymentsClient,
+  OpenPaymentsClient
+} from '@/openPayments/client'
 import { createRhyzaAdminClient, createRhyzaIdpClient } from '@/config/rhyza'
 import { WalletAddressKeyController } from '@/walletAddressKeys/controller'
 import { WalletAddressKeyService } from '@/walletAddressKeys/service'
@@ -94,6 +98,7 @@ export interface Cradle {
   rhyzaService: RhyzaService
   stripeService?: StripeService
   quoteService: QuoteService
+  openPaymentsClient: OpenPaymentsClient
   grantService: GrantService
   socketService: SocketService
   userController: UserController
@@ -147,6 +152,7 @@ export async function createContainer(
     rafikiAuthService: asClass(RafikiAuthService).singleton(),
     rhyzaAdminClient: asFunction(createRhyzaAdminClient).singleton(),
     rhyzaIdpClient: asFunction(createRhyzaIdpClient).singleton(),
+    openPaymentsClient: asFunction(createOpenPaymentsClient).singleton(),
     accountService: asClass(AccountService).singleton(),
     ratesService: asClass(RatesService).singleton(),
     redisClient: asFunction(createRedis).singleton(),

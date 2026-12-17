@@ -9,7 +9,7 @@ import { WalletAddress } from './model'
 import { TransactionService } from '@/transaction/service'
 import { Conflict, NotFound } from '@shared/backend'
 import { WalletAddressOP } from '@wallet/shared'
-import { replaceIlpDev } from '@/utils/helpers'
+import { replaceIlpDev, toFetchableUrl } from '@/utils/helpers'
 
 export interface UpdateWalletAddressArgs {
   userId: string
@@ -282,10 +282,7 @@ export class WalletAddressService implements IWalletAddressService {
       'Content-Type': 'application/json',
       'Accept': 'application/json'
     }
-    url =
-      this.env.NODE_ENV === 'development'
-        ? url.replace('https://', 'http://')
-        : url
+    url = toFetchableUrl(url, this.env)
 
     const res = await axios.get(url, { headers })
     return res.data
