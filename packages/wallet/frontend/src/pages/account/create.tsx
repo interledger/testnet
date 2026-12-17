@@ -19,7 +19,6 @@ import { NextPageWithLayout } from '@/lib/types/app'
 import { useOnboardingContext } from '@/lib/context/onboarding'
 import { useEffect } from 'react'
 import { createAccountSchema } from '@wallet/shared'
-import { BASE_ASSET_SCALE } from '@/utils/constants'
 import { userService } from '@/lib/api/user'
 
 type CreateAccountProps = InferGetServerSidePropsType<typeof getServerSideProps>
@@ -138,12 +137,10 @@ export const getServerSideProps: GetServerSideProps<{
     }
   }
 
-  const assets = response.result
-    ?.filter((asset) => asset.scale <= BASE_ASSET_SCALE)
-    ?.map((asset) => ({
-      value: asset.code,
-      label: asset.code
-    }))
+  const assets = response.result?.map((asset) => ({
+    value: asset.code,
+    label: asset.code
+  }))
 
   return {
     props: {

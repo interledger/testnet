@@ -12,6 +12,7 @@ import { loginUser } from '../utils'
 import { User } from '@/user/model'
 import { ICardTransactionWebhookData, IWebhookData } from '@/gatehub/types'
 import { GateHubClient } from '@/gatehub/client'
+import { DepositTypeEnum } from '@/gatehub/consts'
 import { EmailService } from '@/email/service'
 import { Account } from '@/account/model'
 import { WalletAddress } from '@/walletAddress/model'
@@ -27,7 +28,8 @@ describe('GateHub Service', (): void => {
   let user: User
 
   const mockAccountService = {
-    createDefaultAccount: jest.fn()
+    createDefaultAccount: jest.fn(),
+    getAccountByGatehubWalletId: jest.fn()
   }
 
   const mockWalletAddressService = {
@@ -148,6 +150,43 @@ describe('GateHub Service', (): void => {
         address_city: 'Rehoboth'
       }
     })
+  })
+
+  describe('Deposits', () => {
+    it.each([
+      [2, 2000n],
+      [9, 20_000_000_000n]
+    ])(
+      "should record a deposit at the account's asset scale (%i)",
+      async (assetScale, value) => {
+        const account = await Account.query().insert({
+          name: 'Dollars',
+          userId: user.id,
+          assetCode: 'USD',
+          assetScale,
+          gateHubWalletId: 'wallet'
+        })
+        mockAccountService.getAccountByGatehubWalletId.mockResolvedValue(
+          account
+        )
+
+        await gateHubService.handleWebhook(
+          createMockWebhookData({
+            event_type: 'core.deposit.completed',
+            data: {
+              tx_uuid: faker.string.uuid(),
+              amount: '20.00',
+              currency: 'USD',
+              address: 'wallet',
+              deposit_type: DepositTypeEnum.EXTERNAL
+            }
+          })
+        )
+
+        const [deposit] = await Transaction.query()
+        expect(deposit).toMatchObject({ accountId: account.id, value })
+      }
+    )
   })
 
   describe('Get Iframe Url', () => {
