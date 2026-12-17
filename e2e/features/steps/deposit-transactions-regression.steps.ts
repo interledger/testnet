@@ -165,7 +165,9 @@ When(
       page.locator('button[aria-label="deposit"]').click()
     ])
 
-    await expect(page.getByText('Deposit success')).toBeVisible()
+    await expect(
+      page.getByText('Deposit success', { exact: true })
+    ).toBeVisible()
     await flow.takeScreenshot('deposit-dialog-submitted')
 
     // Give webhook + UI caches a chance to settle before measuring balance.

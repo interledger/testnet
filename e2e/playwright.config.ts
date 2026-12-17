@@ -35,6 +35,9 @@ export default defineConfig({
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
+        // The full browser, also when headless: the default headless shell does
+        // not support Secure Payment Confirmation (passkey payments).
+        channel: 'chromium',
         viewport: { width: 1440, height: 1080 }
       }
     }

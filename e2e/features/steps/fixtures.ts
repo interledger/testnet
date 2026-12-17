@@ -3,6 +3,7 @@ import {
   type Credentials,
   createUniqueCredentials
 } from '../../helpers/local-wallet'
+import type { VirtualAuthenticator } from '../../helpers/virtual-authenticator'
 import { mkdir } from 'node:fs/promises'
 
 type FlowState = {
@@ -24,6 +25,10 @@ type FlowState = {
   usdWalletAddressUrl?: string
   expectedDebitAmount?: number
   expectedReceiveAmount?: number
+  // Passkey payment state
+  authenticator?: VirtualAuthenticator
+  visitedOrigins?: string[]
+  orderUrl?: string
   featureName: string
   takeScreenshot: (name: string) => Promise<void>
 }
